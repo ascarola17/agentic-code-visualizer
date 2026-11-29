@@ -1,0 +1,1418 @@
+{
+  "python": "3.12.2",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "model": "qwen3.5:4b",
+  "repositories": {
+    "click": {
+      "commit": "934813e4d421071a1b3db3973c02fe2721359a6e",
+      "source_files": 70,
+      "edges": 114,
+      "scanned_bytes": 583215,
+      "index_seconds": 0.1623,
+      "truncated": false,
+      "notes": {}
+    },
+    "express": {
+      "commit": "cd7d4397c398a3f3ecadeaf9ef6ac1377bd414c4",
+      "source_files": 142,
+      "edges": 56,
+      "scanned_bytes": 559459,
+      "index_seconds": 0.1135,
+      "truncated": false,
+      "notes": {}
+    },
+    "django": {
+      "commit": "9e7cc2b628fe8fd3895986af9b7fc9525034c1b0",
+      "source_files": 2864,
+      "edges": 9584,
+      "scanned_bytes": 18591425,
+      "index_seconds": 5.0377,
+      "truncated": false,
+      "notes": {
+        "parse failure": 1
+      }
+    },
+    "cpython": {
+      "commit": "0fb18b02c8ad56299d6a2910be0bab8ad601ef24",
+      "source_files": 2804,
+      "edges": 10116,
+      "scanned_bytes": 55754949,
+      "index_seconds": 7.7059,
+      "truncated": false,
+      "notes": {
+        "oversize file": 4,
+        "parse failure": 6
+      }
+    }
+  },
+  "navigation": [
+    {
+      "repository": "click",
+      "question": "Where is the active command context read from its thread-local stack?",
+      "expected": "src/click/globals.py",
+      "expected_view": "source",
+      "anchor": "get_current_context",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "docs/conf.py",
+            "examples/aliases/aliases.py",
+            "examples/aliases/setup.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": false
+        },
+        "legacy_lexical": {
+          "paths": [
+            "src/click/core.py",
+            "examples/aliases/aliases.py",
+            "src/click/decorators.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0004,
+          "rank": null,
+          "view_correct": false
+        },
+        "weighted_lexical": {
+          "paths": [
+            "src/click/core.py",
+            "src/click/decorators.py",
+            "tests/test_context.py"
+          ],
+          "view": "symbols",
+          "source": "lexical",
+          "seconds": 0.0001,
+          "rank": null,
+          "view_correct": false
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "src/click/core.py",
+            "src/click/decorators.py",
+            "src/click/globals.py"
+          ],
+          "view": "source",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.6468,
+          "load_seconds": 0.003,
+          "generated_tokens": 18,
+          "rank": 3,
+          "view_correct": true
+        }
+      },
+      "in_shortlist": true
+    },
+    {
+      "repository": "click",
+      "question": "Find the decorator that passes the nearest context object of a given type.",
+      "expected": "src/click/decorators.py",
+      "expected_view": "symbols",
+      "anchor": "make_pass_decorator",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "docs/conf.py",
+            "examples/aliases/aliases.py",
+            "examples/aliases/setup.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": false
+        },
+        "legacy_lexical": {
+          "paths": [
+            "src/click/core.py",
+            "tests/test_context.py",
+            "tests/test_shell_completion.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0004,
+          "rank": null,
+          "view_correct": false
+        },
+        "weighted_lexical": {
+          "paths": [
+            "src/click/core.py",
+            "tests/test_context.py",
+            "tests/test_shell_completion.py"
+          ],
+          "view": "symbols",
+          "source": "lexical",
+          "seconds": 0.0001,
+          "rank": null,
+          "view_correct": true
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "src/click/decorators.py",
+            "src/click/globals.py",
+            "tests/test_context.py"
+          ],
+          "view": "source",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.4891,
+          "load_seconds": 0.007,
+          "generated_tokens": 18,
+          "rank": 1,
+          "view_correct": false
+        }
+      },
+      "in_shortlist": true
+    },
+    {
+      "repository": "click",
+      "question": "Which module implements startup dispatch for shell completion across Bash, Zsh and Fish?",
+      "expected": "src/click/shell_completion.py",
+      "expected_view": "source",
+      "anchor": "shell_complete",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "docs/conf.py",
+            "examples/aliases/aliases.py",
+            "examples/aliases/setup.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": false
+        },
+        "legacy_lexical": {
+          "paths": [
+            "src/click/shell_completion.py",
+            "src/click/core.py",
+            "tests/test_shell_completion.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0004,
+          "rank": 1,
+          "view_correct": false
+        },
+        "weighted_lexical": {
+          "paths": [
+            "src/click/shell_completion.py",
+            "tests/test_shell_completion.py",
+            "src/click/core.py"
+          ],
+          "view": "source",
+          "source": "lexical",
+          "seconds": 0.0001,
+          "rank": 1,
+          "view_correct": true
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "src/click/shell_completion.py",
+            "src/click/types.py",
+            "examples/completion/completion.py"
+          ],
+          "view": "source",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.4881,
+          "load_seconds": 0.006,
+          "generated_tokens": 18,
+          "rank": 1,
+          "view_correct": true
+        }
+      },
+      "in_shortlist": true
+    },
+    {
+      "repository": "click",
+      "question": "Find the interactive terminal prompt implementation that can hide input.",
+      "expected": "src/click/termui.py",
+      "expected_view": "source",
+      "anchor": "prompt",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "docs/conf.py",
+            "examples/aliases/aliases.py",
+            "examples/aliases/setup.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": false
+        },
+        "legacy_lexical": {
+          "paths": [
+            "src/click/core.py",
+            "src/click/termui.py",
+            "tests/test_options.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0004,
+          "rank": 2,
+          "view_correct": false
+        },
+        "weighted_lexical": {
+          "paths": [
+            "src/click/termui.py",
+            "tests/test_options.py",
+            "tests/test_testing.py"
+          ],
+          "view": "source",
+          "source": "lexical",
+          "seconds": 0.0001,
+          "rank": 1,
+          "view_correct": true
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "src/click/termui.py",
+            "tests/test_testing.py",
+            "src/click/testing.py"
+          ],
+          "view": "source",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.5058,
+          "load_seconds": 0.008,
+          "generated_tokens": 18,
+          "rank": 1,
+          "view_correct": true
+        }
+      },
+      "in_shortlist": true
+    },
+    {
+      "repository": "click",
+      "question": "Which local imports support opening files and standard streams?",
+      "expected": "src/click/utils.py",
+      "expected_view": "dependencies",
+      "anchor": "open_file",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "docs/conf.py",
+            "examples/aliases/aliases.py",
+            "examples/aliases/setup.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": true
+        },
+        "legacy_lexical": {
+          "paths": [
+            "tests/test_utils.py",
+            "examples/aliases/aliases.py",
+            "examples/complex/complex/cli.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0005,
+          "rank": null,
+          "view_correct": true
+        },
+        "weighted_lexical": {
+          "paths": [
+            "tests/test_imports.py",
+            "tests/test_utils.py"
+          ],
+          "view": "dependencies",
+          "source": "lexical",
+          "seconds": 0.0001,
+          "rank": null,
+          "view_correct": true
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "tests/test_utils.py",
+            "tests/test_imports.py"
+          ],
+          "view": "source",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.6278,
+          "load_seconds": 0.006,
+          "generated_tokens": 26,
+          "rank": null,
+          "view_correct": false
+        }
+      },
+      "in_shortlist": false
+    },
+    {
+      "repository": "express",
+      "question": "Which module constructs the Express application instance and imports the request and response prototypes?",
+      "expected": "lib/express.js",
+      "expected_view": "dependencies",
+      "anchor": "createApplication",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "benchmarks/middleware.js",
+            "examples/auth/index.js",
+            "examples/content-negotiation/db.js"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": true
+        },
+        "legacy_lexical": {
+          "paths": [
+            "test/Router.js",
+            "test/app.route.js",
+            "examples/mvc/lib/boot.js"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0004,
+          "rank": null,
+          "view_correct": true
+        },
+        "weighted_lexical": {
+          "paths": [
+            "lib/express.js",
+            "lib/application.js",
+            "lib/response.js"
+          ],
+          "view": "dependencies",
+          "source": "lexical",
+          "seconds": 0.0003,
+          "rank": 1,
+          "view_correct": true
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "lib/express.js",
+            "lib/application.js",
+            "lib/response.js"
+          ],
+          "view": "source",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.451,
+          "load_seconds": 0.006,
+          "generated_tokens": 17,
+          "rank": 1,
+          "view_correct": false
+        }
+      },
+      "in_shortlist": true
+    },
+    {
+      "repository": "express",
+      "question": "Find the implementation of sending a file with its HTTP response headers.",
+      "expected": "lib/response.js",
+      "expected_view": "source",
+      "anchor": "sendFile",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "benchmarks/middleware.js",
+            "examples/auth/index.js",
+            "examples/content-negotiation/db.js"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": false
+        },
+        "legacy_lexical": {
+          "paths": [
+            "lib/response.js",
+            "lib/application.js",
+            "lib/request.js"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0004,
+          "rank": 1,
+          "view_correct": false
+        },
+        "weighted_lexical": {
+          "paths": [
+            "lib/response.js",
+            "lib/application.js",
+            "lib/request.js"
+          ],
+          "view": "source",
+          "source": "lexical",
+          "seconds": 0.0001,
+          "rank": 1,
+          "view_correct": true
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "lib/response.js",
+            "lib/application.js",
+            "lib/express.js"
+          ],
+          "view": "source",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.677,
+          "load_seconds": 0.007,
+          "generated_tokens": 30,
+          "rank": 1,
+          "view_correct": true
+        }
+      },
+      "in_shortlist": true
+    },
+    {
+      "repository": "express",
+      "question": "Where is the request query getter that invokes the configured parser?",
+      "expected": "lib/request.js",
+      "expected_view": "source",
+      "anchor": "query",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "benchmarks/middleware.js",
+            "examples/auth/index.js",
+            "examples/content-negotiation/db.js"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": false
+        },
+        "legacy_lexical": {
+          "paths": [
+            "lib/request.js",
+            "lib/application.js",
+            "lib/utils.js"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0004,
+          "rank": 1,
+          "view_correct": false
+        },
+        "weighted_lexical": {
+          "paths": [
+            "lib/request.js",
+            "lib/application.js",
+            "lib/utils.js"
+          ],
+          "view": "symbols",
+          "source": "lexical",
+          "seconds": 0.0002,
+          "rank": 1,
+          "view_correct": false
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "lib/request.js",
+            "lib/utils.js",
+            "lib/application.js"
+          ],
+          "view": "source",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.8014,
+          "load_seconds": 0.007,
+          "generated_tokens": 39,
+          "rank": 1,
+          "view_correct": true
+        }
+      },
+      "in_shortlist": true
+    },
+    {
+      "repository": "express",
+      "question": "Find the helper that compiles the configured ETag generator.",
+      "expected": "lib/utils.js",
+      "expected_view": "symbols",
+      "anchor": "compileETag",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "benchmarks/middleware.js",
+            "examples/auth/index.js",
+            "examples/content-negotiation/db.js"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": false
+        },
+        "legacy_lexical": {
+          "paths": [
+            "lib/utils.js",
+            "lib/application.js",
+            "lib/response.js"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0004,
+          "rank": 1,
+          "view_correct": false
+        },
+        "weighted_lexical": {
+          "paths": [
+            "lib/utils.js",
+            "lib/application.js",
+            "lib/response.js"
+          ],
+          "view": "symbols",
+          "source": "lexical",
+          "seconds": 0.0001,
+          "rank": 1,
+          "view_correct": true
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "lib/utils.js",
+            "lib/application.js",
+            "lib/response.js"
+          ],
+          "view": "source",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.4545,
+          "load_seconds": 0.006,
+          "generated_tokens": 17,
+          "rank": 1,
+          "view_correct": false
+        }
+      },
+      "in_shortlist": true
+    },
+    {
+      "repository": "express",
+      "question": "Where does an app mount middleware and delegate it to the router?",
+      "expected": "lib/application.js",
+      "expected_view": "dependencies",
+      "anchor": "app.use",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "benchmarks/middleware.js",
+            "examples/auth/index.js",
+            "examples/content-negotiation/db.js"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": true
+        },
+        "legacy_lexical": {
+          "paths": [
+            "lib/application.js",
+            "examples/route-middleware/index.js",
+            "lib/express.js"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0004,
+          "rank": 1,
+          "view_correct": true
+        },
+        "weighted_lexical": {
+          "paths": [
+            "test/app.router.js",
+            "benchmarks/middleware.js",
+            "test/Router.js"
+          ],
+          "view": "dependencies",
+          "source": "lexical",
+          "seconds": 0.0003,
+          "rank": null,
+          "view_correct": true
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "lib/express.js",
+            "lib/application.js",
+            "test/Router.js"
+          ],
+          "view": "source",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.7563,
+          "load_seconds": 0.006,
+          "generated_tokens": 39,
+          "rank": 2,
+          "view_correct": false
+        }
+      },
+      "in_shortlist": true
+    },
+    {
+      "repository": "django",
+      "question": "Where is a route string converted into a regex with typed path converters?",
+      "expected": "django/urls/resolvers.py",
+      "expected_view": "source",
+      "anchor": "_route_to_regex",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "Gruntfile.js",
+            "django/__init__.py",
+            "django/__main__.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": false
+        },
+        "legacy_lexical": {
+          "paths": [
+            "tests/urlpatterns/tests.py",
+            "tests/urlpatterns_reverse/tests.py",
+            "django/db/models/fields/json.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0195,
+          "rank": null,
+          "view_correct": false
+        },
+        "weighted_lexical": {
+          "paths": [
+            "django/urls/converters.py",
+            "django/forms/fields.py",
+            "tests/urlpatterns/tests.py"
+          ],
+          "view": "symbols",
+          "source": "lexical",
+          "seconds": 0.0016,
+          "rank": null,
+          "view_correct": false
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "django/urls/converters.py",
+            "tests/urlpatterns/tests.py"
+          ],
+          "view": "dependencies",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.949,
+          "load_seconds": 0.007,
+          "generated_tokens": 27,
+          "rank": null,
+          "view_correct": false
+        }
+      },
+      "in_shortlist": true
+    },
+    {
+      "repository": "django",
+      "question": "Find the handler that builds the middleware chain and delegates to a resolved view.",
+      "expected": "django/core/handlers/base.py",
+      "expected_view": "dependencies",
+      "anchor": "load_middleware",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "Gruntfile.js",
+            "django/__init__.py",
+            "django/__main__.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": true
+        },
+        "legacy_lexical": {
+          "paths": [
+            "tests/urlpatterns_reverse/tests.py",
+            "django/core/handlers/base.py",
+            "tests/cache/tests.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0137,
+          "rank": 2,
+          "view_correct": true
+        },
+        "weighted_lexical": {
+          "paths": [
+            "tests/urlpatterns_reverse/tests.py",
+            "django/contrib/admindocs/middleware.py",
+            "django/contrib/auth/middleware.py"
+          ],
+          "view": "dependencies",
+          "source": "lexical",
+          "seconds": 0.0007,
+          "rank": null,
+          "view_correct": true
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "django/core/handlers/base.py",
+            "django/contrib/admindocs/middleware.py",
+            "django/contrib/auth/middleware.py"
+          ],
+          "view": "dependencies",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.9564,
+          "load_seconds": 0.006,
+          "generated_tokens": 43,
+          "rank": 1,
+          "view_correct": true
+        }
+      },
+      "in_shortlist": true
+    },
+    {
+      "repository": "django",
+      "question": "Find the function that parses entity tags from conditional HTTP headers.",
+      "expected": "django/utils/http.py",
+      "expected_view": "symbols",
+      "anchor": "parse_etags",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "Gruntfile.js",
+            "django/__init__.py",
+            "django/__main__.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": false
+        },
+        "legacy_lexical": {
+          "paths": [
+            "tests/admin_views/tests.py",
+            "django/http/request.py",
+            "django/template/defaulttags.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0133,
+          "rank": null,
+          "view_correct": false
+        },
+        "weighted_lexical": {
+          "paths": [
+            "tests/decorators/test_http.py",
+            "tests/requests_tests/tests.py",
+            "django/utils/cache.py"
+          ],
+          "view": "symbols",
+          "source": "lexical",
+          "seconds": 0.001,
+          "rank": null,
+          "view_correct": true
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "django/utils/cache.py",
+            "django/middleware/http.py",
+            "tests/conditional_processing/tests.py"
+          ],
+          "view": "dependencies",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.6399,
+          "load_seconds": 0.007,
+          "generated_tokens": 22,
+          "rank": null,
+          "view_correct": false
+        }
+      },
+      "in_shortlist": false
+    },
+    {
+      "repository": "django",
+      "question": "Find the management command entry point called by manage.py.",
+      "expected": "django/core/management/__init__.py",
+      "expected_view": "symbols",
+      "anchor": "execute_from_command_line",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "Gruntfile.js",
+            "django/__init__.py",
+            "django/__main__.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": false
+        },
+        "legacy_lexical": {
+          "paths": [
+            "tests/utils_tests/test_autoreload.py",
+            "django/contrib/staticfiles/management/commands/findstatic.py",
+            "django/core/management/__init__.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0127,
+          "rank": 3,
+          "view_correct": false
+        },
+        "weighted_lexical": {
+          "paths": [
+            "django/contrib/gis/geos/point.py",
+            "django/core/management/__init__.py",
+            "tests/utils_tests/test_autoreload.py"
+          ],
+          "view": "symbols",
+          "source": "lexical",
+          "seconds": 0.0073,
+          "rank": 2,
+          "view_correct": true
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "django/core/management/__init__.py",
+            "tests/admin_scripts/management/commands/app_command.py",
+            "tests/admin_scripts/management/commands/base_command.py"
+          ],
+          "view": "dependencies",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.7668,
+          "load_seconds": 0.007,
+          "generated_tokens": 32,
+          "rank": 1,
+          "view_correct": false
+        }
+      },
+      "in_shortlist": true
+    },
+    {
+      "repository": "django",
+      "question": "Where does a migration loader collect SQL from a migration plan?",
+      "expected": "django/db/migrations/loader.py",
+      "expected_view": "source",
+      "anchor": "collect_sql",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "Gruntfile.js",
+            "django/__init__.py",
+            "django/__main__.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": false
+        },
+        "legacy_lexical": {
+          "paths": [
+            "django/db/migrations/loader.py",
+            "tests/migrations/test_executor.py",
+            "tests/migrations/test_operations.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0109,
+          "rank": 1,
+          "view_correct": false
+        },
+        "weighted_lexical": {
+          "paths": [
+            "django/db/migrations/loader.py",
+            "tests/migrations/test_executor.py",
+            "tests/migrations/test_loader.py"
+          ],
+          "view": "symbols",
+          "source": "lexical",
+          "seconds": 0.001,
+          "rank": 1,
+          "view_correct": false
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "django/db/migrations/loader.py",
+            "tests/migrations/test_loader.py",
+            "django/db/migrations/executor.py"
+          ],
+          "view": "source",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.4808,
+          "load_seconds": 0.006,
+          "generated_tokens": 17,
+          "rank": 1,
+          "view_correct": true
+        }
+      },
+      "in_shortlist": true
+    },
+    {
+      "repository": "django",
+      "question": "Find the per-view cache decorator and its local middleware imports.",
+      "expected": "django/views/decorators/cache.py",
+      "expected_view": "dependencies",
+      "anchor": "cache_page",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "Gruntfile.js",
+            "django/__init__.py",
+            "django/__main__.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": true
+        },
+        "legacy_lexical": {
+          "paths": [
+            "tests/i18n/tests.py",
+            "tests/admin_changelist/tests.py",
+            "tests/admin_views/tests.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0127,
+          "rank": null,
+          "view_correct": true
+        },
+        "weighted_lexical": {
+          "paths": [
+            "tests/cache/tests.py",
+            "tests/i18n/tests.py",
+            "tests/admin_views/tests.py"
+          ],
+          "view": "dependencies",
+          "source": "lexical",
+          "seconds": 0.0009,
+          "rank": null,
+          "view_correct": true
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "django/views/decorators/cache.py",
+            "django/middleware/cache.py",
+            "django/utils/decorators.py"
+          ],
+          "view": "dependencies",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.6078,
+          "load_seconds": 0.006,
+          "generated_tokens": 21,
+          "rank": 1,
+          "view_correct": true
+        }
+      },
+      "in_shortlist": true
+    },
+    {
+      "repository": "cpython",
+      "question": "Where is the class that parses command-line arguments and constructs usage messages?",
+      "expected": "Lib/argparse.py",
+      "expected_view": "source",
+      "anchor": "class ArgumentParser",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "Doc/conf.py",
+            "Doc/includes/dbpickle.py",
+            "Doc/includes/diff.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": false
+        },
+        "legacy_lexical": {
+          "paths": [
+            "Lib/test/test_argparse.py",
+            "Lib/argparse.py",
+            "Lib/test/string_tests.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0174,
+          "rank": 2,
+          "view_correct": false
+        },
+        "weighted_lexical": {
+          "paths": [
+            "Lib/argparse.py",
+            "Lib/test/test_argparse.py",
+            "Lib/test/test_email/test_email.py"
+          ],
+          "view": "symbols",
+          "source": "lexical",
+          "seconds": 0.001,
+          "rank": 1,
+          "view_correct": false
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "Lib/argparse.py",
+            "Lib/test/test_argparse.py",
+            "Lib/test/test_email/test_email.py"
+          ],
+          "view": "source",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.766,
+          "load_seconds": 0.007,
+          "generated_tokens": 18,
+          "rank": 1,
+          "view_correct": true
+        }
+      },
+      "in_shortlist": true
+    },
+    {
+      "repository": "cpython",
+      "question": "Find the standard-library function that produces a unified diff.",
+      "expected": "Lib/difflib.py",
+      "expected_view": "symbols",
+      "anchor": "def unified_diff",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "Doc/conf.py",
+            "Doc/includes/dbpickle.py",
+            "Doc/includes/diff.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": false
+        },
+        "legacy_lexical": {
+          "paths": [
+            "Lib/difflib.py",
+            "Lib/test/test_ctypes/test_loading.py",
+            "Lib/test/test_difflib.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0156,
+          "rank": 1,
+          "view_correct": false
+        },
+        "weighted_lexical": {
+          "paths": [
+            "Lib/difflib.py",
+            "Lib/ctypes/__init__.py",
+            "Lib/test/test_difflib.py"
+          ],
+          "view": "symbols",
+          "source": "lexical",
+          "seconds": 0.0005,
+          "rank": 1,
+          "view_correct": true
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "Lib/difflib.py",
+            "Lib/test/test_difflib.py",
+            "Lib/test/test_lib2to3/test_parser.py"
+          ],
+          "view": "dependencies",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.6575,
+          "load_seconds": 0.008,
+          "generated_tokens": 22,
+          "rank": 1,
+          "view_correct": false
+        }
+      },
+      "in_shortlist": true
+    },
+    {
+      "repository": "cpython",
+      "question": "Which local dependencies are imported by the JSON encoder?",
+      "expected": "Lib/json/encoder.py",
+      "expected_view": "dependencies",
+      "anchor": "class JSONEncoder",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "Doc/conf.py",
+            "Doc/includes/dbpickle.py",
+            "Doc/includes/diff.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": true
+        },
+        "legacy_lexical": {
+          "paths": [
+            "Lib/test/test_codecs.py",
+            "Lib/test/test_compile.py",
+            "Lib/test/test_email/test_email.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0161,
+          "rank": null,
+          "view_correct": true
+        },
+        "weighted_lexical": {
+          "paths": [
+            "Lib/json/encoder.py",
+            "Lib/symtable.py",
+            "Lib/_threading_local.py"
+          ],
+          "view": "dependencies",
+          "source": "lexical",
+          "seconds": 0.0006,
+          "rank": 1,
+          "view_correct": true
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "Lib/json/encoder.py",
+            "Lib/json/decoder.py",
+            "Modules/_json.c"
+          ],
+          "view": "source",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.4764,
+          "load_seconds": 0.006,
+          "generated_tokens": 17,
+          "rank": 1,
+          "view_correct": false
+        }
+      },
+      "in_shortlist": true
+    },
+    {
+      "repository": "cpython",
+      "question": "Find the declaration that defines the abstract asynchronous event loop interface.",
+      "expected": "Lib/asyncio/events.py",
+      "expected_view": "symbols",
+      "anchor": "class AbstractEventLoop",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "Doc/conf.py",
+            "Doc/includes/dbpickle.py",
+            "Doc/includes/diff.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": false
+        },
+        "legacy_lexical": {
+          "paths": [
+            "Lib/test/test_xml_etree.py",
+            "Lib/asyncio/events.py",
+            "Lib/asyncio/unix_events.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0174,
+          "rank": 2,
+          "view_correct": false
+        },
+        "weighted_lexical": {
+          "paths": [
+            "Lib/asyncio/events.py",
+            "Lib/asyncio/unix_events.py",
+            "Lib/test/test_xml_etree.py"
+          ],
+          "view": "symbols",
+          "source": "lexical",
+          "seconds": 0.0005,
+          "rank": 1,
+          "view_correct": true
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "Lib/asyncio/events.py",
+            "Lib/asyncio/base_events.py",
+            "Lib/asyncio/selector_events.py"
+          ],
+          "view": "source",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.4791,
+          "load_seconds": 0.006,
+          "generated_tokens": 18,
+          "rank": 1,
+          "view_correct": false
+        }
+      },
+      "in_shortlist": true
+    }
+  ],
+  "navigation_summary": {
+    "alphabetical": {
+      "top1": 0,
+      "top3": 0,
+      "mrr3": 0,
+      "median_seconds": 0.0,
+      "view_matches": 6,
+      "fallbacks": 0
+    },
+    "legacy_lexical": {
+      "top1": 7,
+      "top3": 12,
+      "mrr3": 0.467,
+      "median_seconds": 0.0057,
+      "view_matches": 6,
+      "fallbacks": 0
+    },
+    "weighted_lexical": {
+      "top1": 11,
+      "top3": 12,
+      "mrr3": 0.575,
+      "median_seconds": 0.0004,
+      "view_matches": 15,
+      "fallbacks": 0
+    },
+    "qwen_with_fallback": {
+      "top1": 15,
+      "top3": 17,
+      "mrr3": 0.792,
+      "median_seconds": 0.6339,
+      "view_matches": 9,
+      "fallbacks": 0
+    }
+  },
+  "actual_model_decisions": {
+    "requests": 20,
+    "valid": 20,
+    "top1": 15,
+    "in_shortlist": 18
+  },
+  "execution": [
+    {
+      "example": "Running total",
+      "events": 14,
+      "expected": "array",
+      "methods": {
+        "fixed": {
+          "view": "variables",
+          "seconds": 0
+        },
+        "rules": {
+          "view": "array",
+          "source": "rules",
+          "seconds": 0.0
+        },
+        "qwen_with_fallback": {
+          "view": "array",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.3515,
+          "load_seconds": 0.006,
+          "generated_tokens": 12
+        }
+      }
+    },
+    {
+      "example": "Recursive factorial",
+      "events": 20,
+      "expected": "stack",
+      "methods": {
+        "fixed": {
+          "view": "variables",
+          "seconds": 0
+        },
+        "rules": {
+          "view": "stack",
+          "source": "rules",
+          "seconds": 0.0
+        },
+        "qwen_with_fallback": {
+          "view": "stack",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.382,
+          "load_seconds": 0.011,
+          "generated_tokens": 12
+        }
+      }
+    },
+    {
+      "example": "Bubble sort",
+      "events": 19,
+      "expected": "array",
+      "methods": {
+        "fixed": {
+          "view": "variables",
+          "seconds": 0
+        },
+        "rules": {
+          "view": "array",
+          "source": "rules",
+          "seconds": 0.0
+        },
+        "qwen_with_fallback": {
+          "view": "array",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.3563,
+          "load_seconds": 0.005,
+          "generated_tokens": 12
+        }
+      }
+    },
+    {
+      "example": "Handled exception",
+      "events": 15,
+      "expected": "variables",
+      "methods": {
+        "fixed": {
+          "view": "variables",
+          "seconds": 0
+        },
+        "rules": {
+          "view": "variables",
+          "source": "rules",
+          "seconds": 0.0
+        },
+        "qwen_with_fallback": {
+          "view": "variables",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.3582,
+          "load_seconds": 0.006,
+          "generated_tokens": 12
+        }
+      }
+    },
+    {
+      "example": "Unit conversion",
+      "events": 5,
+      "expected": "variables",
+      "methods": {
+        "fixed": {
+          "view": "variables",
+          "seconds": 0
+        },
+        "rules": {
+          "view": "variables",
+          "source": "rules",
+          "seconds": 0.0
+        },
+        "qwen_with_fallback": {
+          "view": "variables",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.3575,
+          "load_seconds": 0.006,
+          "generated_tokens": 12
+        }
+      }
+    },
+    {
+      "example": "Sum positive values",
+      "events": 29,
+      "expected": "array",
+      "methods": {
+        "fixed": {
+          "view": "variables",
+          "seconds": 0
+        },
+        "rules": {
+          "view": "stack",
+          "source": "rules",
+          "seconds": 0.0
+        },
+        "qwen_with_fallback": {
+          "view": "stack",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.3429,
+          "load_seconds": 0.006,
+          "generated_tokens": 12
+        }
+      }
+    }
+  ],
+  "execution_summary": {
+    "fixed": 2,
+    "rules": 5,
+    "qwen_with_fallback": 5
+  }
+}

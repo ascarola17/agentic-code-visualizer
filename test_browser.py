@@ -1,0 +1,242 @@
+"""Chromium tests of the Streamlit UI and its iframe components."""
+import json
+import os
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.error import URLError
+from urllib.request import ProxyHandler, build_opener
+
+try:
+    from playwright.sync_api import expect, sync_playwright
+except ImportError:
+    sync_playwright = None
+
+ROOT = Path(__file__).resolve().parent
+
+
+class FixtureModel(BaseHTTPRequestHandler):
+    def do_POST(self):
+        payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        context = json.loads(payload["messages"][1]["content"])
+        mode = context.get("question", "")
+        if "unavailable" in mode:
+            self.send_error(503)
+            return
+        if "files" in context:
+            chosen = next((file["id"] for file in context["files"] if file["path"] == "main.py"), 0)
+            decision = {"ids": [chosen], "view": "dependencies"}
+        else:
+            decision = {"view": "array"}
+        response = json.dumps({"message": {"content": json.dumps(decision)}}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(response)))
+        self.end_headers()
+        self.wfile.write(response)
+
+    def log_message(self, *_):
+        pass
+
+
+def free_port():
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        return listener.getsockname()[1]
+
+
+@unittest.skipIf(sync_playwright is None, "Install requirements-test.txt for Chromium tests")
+class BrowserTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        temp = tempfile.TemporaryDirectory(prefix="codelens-test-")
+        cls.addClassCleanup(temp.cleanup)
+        cls.temp = Path(temp.name)
+        cls.repo = cls.temp / "fixture"
+        cls.repo.mkdir()
+        (cls.repo / "main.py").write_text("from helpers import welcome\nprint(welcome('Ada'))\n", encoding="utf-8")
+        (cls.repo / "helpers.py").write_text(
+            "from values import GREETING\n\ndef welcome(name):\n    return GREETING + name\n", encoding="utf-8")
+        (cls.repo / "values.py").write_text("GREETING = 'Hi '\n", encoding="utf-8")
+        cls.live = os.getenv("CODELENS_BROWSER_LIVE") == "1"
+        model_server = ThreadingHTTPServer(("127.0.0.1", 0), FixtureModel)
+        cls.addClassCleanup(model_server.server_close)
+        threading.Thread(target=model_server.serve_forever, daemon=True).start()
+        cls.addClassCleanup(model_server.shutdown)
+        env = {**os.environ}
+        if not cls.live:
+            env |= {"OLLAMA_URL": f"http://127.0.0.1:{model_server.server_port}", "OLLAMA_TIMEOUT": "3"}
+        local_port = free_port()
+        cls.base = f"http://127.0.0.1:{local_port}"
+        log_path = cls.temp / "streamlit.log"
+        with log_path.open("wb") as log:
+            process = subprocess.Popen(
+                [sys.executable, "-m", "streamlit", "run", "dashboard.py", "--server.port", str(local_port),
+                 "--server.headless", "true"], cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT)
+        cls.addClassCleanup(cls.stop, process)
+        opener = build_opener(ProxyHandler({}))
+        for _ in range(100):
+            try:
+                with opener.open(cls.base + "/_stcore/health", timeout=.5) as health:
+                    if health.read() == b"ok":
+                        break
+            except (URLError, TimeoutError):
+                if process.poll() is not None:
+                    raise RuntimeError(log_path.read_text(errors="replace"))
+                time.sleep(.1)
+        else:
+            raise RuntimeError("Streamlit did not become healthy.")
+        driver = sync_playwright().start()
+        cls.addClassCleanup(driver.stop)
+        cls.browser = driver.chromium.launch()
+        cls.addClassCleanup(cls.browser.close)
+
+    @staticmethod
+    def stop(process):
+        process.terminate()
+        process.wait(timeout=15)
+
+    def setUp(self):
+        self.context = self.browser.new_context(viewport={"width": 1440, "height": 1100})
+        self.addCleanup(self.context.close)
+        self.page = self.context.new_page()
+        self.errors = []
+        self.page.on("pageerror", lambda error: self.errors.append(str(error)))
+        self.page.goto(self.base)
+
+    def tearDown(self):
+        self.assertEqual(self.errors, [])
+
+    def load_fixture(self, path=None):
+        self.page.get_by_role("textbox", name="Directory or GitHub URL").fill(str(path or self.repo))
+        self.page.get_by_role("button", name="Index repository").click()
+
+    def graph(self):
+        return self.page.frame_locator('iframe[title="ui.codelens_canvas"]')
+
+    def playback(self):
+        return self.graph()
+
+    def test_repository_graph_selection_zoom_depth_and_source(self):
+        self.load_fixture()
+        expect(self.page.get_by_role("heading", name="fixture")).to_be_visible()
+        q = self.page.get_by_role("textbox", name="Find files or ask about the code")
+        q.fill("main.py")
+        self.page.get_by_role("button", name="Find files").click()
+        expect(self.page.get_by_text("Weighted lexical search", exact=True)).to_be_visible()
+        expect(self.page.get_by_role("radio", name="Symbols")).to_be_checked()
+        self.page.get_by_text("Dependencies", exact=True).click()
+        graph = self.graph()
+        expect(graph.get_by_role("button", name="main.py")).to_have_attribute("aria-pressed", "true")
+        expect(graph.get_by_role("button", name="helpers.py")).to_be_visible()
+        viewport = graph.locator("svg.graph > g")
+        before = viewport.get_attribute("transform")
+        graph.get_by_role("button", name="Zoom in").click()
+        self.assertNotEqual(viewport.get_attribute("transform"), before)
+        graph.get_by_role("button", name="Reset view").click()
+        expect(viewport).to_have_attribute("transform", before)
+        self.page.get_by_role("combobox", name="Depth").click()
+        self.page.get_by_role("option", name="2", exact=True).click()
+        expect(graph.get_by_role("button", name="values.py")).to_be_visible()
+        graph.get_by_role("button", name="helpers.py").press("Enter")
+        expect(graph.get_by_role("button", name="helpers.py")).to_have_attribute("aria-pressed", "true")
+        expect(graph.get_by_role("button", name="values.py")).to_be_visible()
+        self.page.get_by_text("Source", exact=True).click()
+        expect(self.page.get_by_text("return GREETING + name", exact=False)).to_be_visible()
+        self.page.get_by_role("combobox", name="Jump to a declaration").click()
+        self.page.get_by_role("option", name="welcome", exact=False).click()
+        expect(self.page.get_by_role("spinbutton", name="First source line")).to_have_value("3")
+        self.page.get_by_text("Symbols", exact=True).click()
+        expect(self.page.get_by_test_id("stDataFrame").last).to_be_visible()
+
+    def test_qwen_route_and_fallback(self):
+        self.load_fixture()
+        expect(self.graph().locator(".node.focus")).to_have_attribute("aria-label", "helpers.py")
+        q = self.page.get_by_role("textbox", name="Find files or ask about the code")
+        q.fill("Which imports support the main entry point?")
+        self.page.get_by_role("button", name="Ask Qwen").click()
+        expect(self.page.get_by_text("Qwen route", exact=False)).to_be_visible(timeout=80_000)
+        if not self.live:
+            expect(self.page.get_by_role("radio", name="Dependencies")).to_be_checked()
+            expect(self.graph().locator(".node.focus")).to_have_attribute("aria-label", "main.py", timeout=15_000)
+            q.fill("main imports unavailable")
+            self.page.get_by_role("button", name="Ask Qwen").click()
+            expect(self.page.get_by_text("Ollama returned HTTP 503.", exact=False)).to_be_visible()
+
+    def test_execution_play_seek_restart_and_trace_error(self):
+        self.page.get_by_role("link", name="Execution").click()
+        expect(self.page.get_by_role("heading", name="Step through Python")).to_be_visible()
+        self.page.get_by_text("Let Qwen recommend a view", exact=True).click()
+        self.page.get_by_role("button", name="Run trace").click()
+        playback = self.playback()
+        expect(playback.get_by_role("button", name="Back")).to_be_disabled(timeout=80_000)
+        expect(playback.get_by_role("combobox", name="View")).to_have_value("array")
+        expect(playback.locator(".terminal")).to_have_text("No output yet")
+        playback.get_by_role("button", name="Next").click()
+        expect(playback.locator(".step-counter")).to_contain_text("2 /")
+        seek = playback.get_by_role("slider", name="Execution step")
+        seek.press("ArrowRight")
+        expect(playback.locator(".array-cell.changed")).to_have_count(3)
+        expect(playback.locator(".code-line.active")).to_contain_text("total = 0")
+        seek.press("End")
+        expect(playback.locator(".terminal")).to_contain_text("12")
+        expect(playback.get_by_role("button", name="Next")).to_be_disabled()
+        playback.get_by_role("button", name="Restart").click()
+        playback.get_by_role("combobox", name="Speed").select_option("4")
+        playback.get_by_role("button", name="Play").click()
+        expect(playback.locator(".terminal")).to_contain_text("12", timeout=10_000)
+        expect(playback.get_by_role("button", name="Play")).to_be_visible()
+        self.page.get_by_role("textbox", name="Python snippet").fill("def broken(")
+        self.page.get_by_role("button", name="Run trace").click()
+        expect(self.page.get_by_text("SyntaxError:", exact=False)).to_be_visible()
+        expect(self.page.get_by_text("No execution events were captured.", exact=True)).to_be_visible()
+
+    def test_repository_replacement_and_mobile(self):
+        self.page.set_viewport_size({"width":390, "height":844})
+        self.load_fixture()
+        expect(self.page.get_by_role("heading", name="fixture")).to_be_visible()
+        q = self.page.get_by_role("textbox", name="Find files or ask about the code")
+        q.fill("main")
+        self.page.get_by_role("button", name="Find files").click()
+        new = self.temp / "replacement"
+        new.mkdir(exist_ok=True)
+        (new / "fresh.py").write_text("def refresh(): pass", encoding="utf-8")
+        self.load_fixture(new)
+        expect(self.page.get_by_role("heading", name="replacement")).to_be_visible()
+        expect(q).to_have_value("")
+        expect(self.graph().get_by_role("button", name="fresh.py")).to_be_visible()
+        self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth + 2"))
+
+    @unittest.skipUnless(os.getenv("CODELENS_DJANGO_PATH"), "Set CODELENS_DJANGO_PATH for the pinned large repo")
+    def test_large_repo_in_browser(self):
+        self.load_fixture(os.environ["CODELENS_DJANGO_PATH"])
+        expect(self.page.get_by_text("2,864", exact=True)).to_be_visible(timeout=75_000)
+        self.page.get_by_role("textbox", name="Find files or ask about the code").fill("collect_sql")
+        self.page.get_by_role("button", name="Find files").click()
+        expect(self.page.get_by_text("Weighted lexical search", exact=True)).to_be_visible()
+        expect(self.page.get_by_role("radio", name="Symbols")).to_be_checked()
+        self.page.get_by_text("Dependencies", exact=True).click()
+        expect(self.graph().get_by_role("button", name="django/db/migrations/loader.py")).to_have_attribute("aria-pressed", "true")
+
+    @unittest.skipUnless(os.getenv("CODELENS_REMOTE_BROWSER"), "Set CODELENS_REMOTE_BROWSER to exercise GitHub")
+    def test_public_github_checkout(self):
+        self.page.get_by_role("combobox", name="Repository source").click()
+        self.page.get_by_text("Public GitHub URL", exact=True).click()
+        self.load_fixture("https://github.com/pallets/click")
+        expect(self.page.get_by_role("heading", name="click", exact=True)).to_be_visible(timeout=75_000)
+        self.page.get_by_role("textbox", name="Find files or ask about the code").fill("make_pass_decorator")
+        self.page.get_by_role("button", name="Find files").click()
+        expect(self.page.get_by_text("Weighted lexical search", exact=True)).to_be_visible()
+        expect(self.page.get_by_role("radio", name="Symbols")).to_be_checked()
+        self.page.get_by_text("Dependencies", exact=True).click()
+        expect(self.graph().get_by_role("button", name="src/click/decorators.py")).to_have_attribute("aria-pressed", "true")
+
+
+if __name__ == "__main__":
+    unittest.main()

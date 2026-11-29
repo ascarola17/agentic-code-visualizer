@@ -1,39 +1,48 @@
-﻿import streamlit as st
-import subprocess,sys,json
-from agent import choose
+"""Execution workspace."""
+from uuid import uuid4
 
-st.title("CodeLens â€” Agentic Python visualization")
-st.warning("Local classroom prototype. Run only trusted code; this is not a security sandbox.")
-examples={"Loop":"values = [2, 4, 6]\ntotal = 0\nfor n in values:\n    total += n\nprint(total)","Recursion":"def factorial(n):\n    if n <= 1:\n        return 1\n    return n * factorial(n-1)\nprint(factorial(4))","Sorting":"a = [3, 1, 2]\nfor i in range(len(a)):\n    for j in range(len(a)-1):\n        if a[j] > a[j+1]:\n            a[j], a[j+1] = a[j+1], a[j]\nprint(a)"}
-sample=st.selectbox("Example",list(examples))
-code=st.text_area("Python code",examples[sample],height=240,key=sample)
-if st.button("Run trace"):
+import streamlit as st
+
+from agent import choose_trace
+from execution import EXAMPLES, run
+from ui import canvas, decision_status, header
+
+header("EXECUTION WORKSPACE", "Step through Python", "Watch a snippet run line by line, with live variable changes, call frames, and output.")
+st.caption("Run trusted classroom code only. The trace subprocess uses your local account permissions.")
+
+editor, controls = st.columns([3, 1], vertical_alignment="top")
+with controls:
+    example = st.selectbox("Classroom example", list(EXAMPLES))
+    use_model = st.checkbox("Let Qwen recommend a view", value=False)
+with editor:
+    code = st.text_area("Python snippet", EXAMPLES[example], key=f"example_{example}", height=220,
+                        max_chars=12_000)
+with controls:
+    start = st.button("Run trace", type="primary", icon=":material/play_arrow:", width="stretch")
+if start:
+    st.session_state.pop("execution_result", None)
     try:
-        p=subprocess.run([sys.executable,"runner.py"],input=code,text=True,capture_output=True,timeout=3)
-        st.session_state.trace=json.loads(p.stdout)
-        st.session_state.code=code
-        st.session_state.decisions={}
-        st.session_state.step=0
-    except Exception as e: st.error(str(e))
-if "trace" in st.session_state:
-    t=st.session_state.trace
-    if t["events"]:
-        step=st.slider("Execution step",0,len(t["events"])-1,key="step")
-        e=t["events"][step]
-        if step not in st.session_state.decisions: st.session_state.decisions[step]=choose(e)
-        d=st.session_state.decisions[step]
-        left,right=st.columns(2)
-        with left:
-            st.code("\n".join(("â–¶ " if i==e["line"] else "  ")+str(i)+" "+line for i,line in enumerate(st.session_state.code.splitlines(),1)),language="python")
-        with right:
-            st.subheader(d["view"].title())
-            st.caption("Decision source: "+d["source"]+" | "+e["event"])
-            if d["view"]=="array":
-                for k,v in e["variables"].items():
-                    if isinstance(v,list): st.write(k); st.write(v)
-            elif d["view"]=="stack": st.write(" â†’ ".join(reversed(e["stack"])))
-            st.json(e["variables"])
-    st.subheader("Output")
-    st.code(t["output"] or "(none)")
-    if t["error"]: st.error(t["error"])
+        with st.spinner("Capturing trace and choosing a playback view…", show_time=True):
+            trace = run(code)
+            decision = choose_trace(trace["events"], use_model=use_model)
+    except ValueError as exc:
+        st.error(str(exc))
+    else:
+        st.session_state["execution_result"] = (str(uuid4()), code, trace, decision)
 
+if "execution_result" in st.session_state:
+    run_id, captured_code, trace, decision = st.session_state["execution_result"]
+    if trace["error"]:
+        (st.warning if trace["truncated"] else st.error)(trace["error"])
+    if trace["events"]:
+        decision_status(decision, "rules-based view")
+        canvas(kind="playback", trace=trace, code=captured_code, initial_view=decision["view"],
+               run_id=run_id, key="execution_canvas", default=None)
+    else:
+        st.info("No execution events were captured.")
+else:
+    st.markdown(
+        '<div class="cl-empty"><strong>A trace is ready when you run a snippet.</strong>'
+        '<span>Use the step controls or press play to inspect the recorded execution.</span></div>',
+        unsafe_allow_html=True,
+    )

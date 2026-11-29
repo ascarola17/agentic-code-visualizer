@@ -1,0 +1,45 @@
+{
+  "click": {
+    "url": "https://github.com/pallets/click", "tag": "8.1.8",
+    "commit": "934813e4d421071a1b3db3973c02fe2721359a6e",
+    "cases": [
+      ["Where is the active command context read from its thread-local stack?", "src/click/globals.py", "source", "get_current_context"],
+      ["Find the decorator that passes the nearest context object of a given type.", "src/click/decorators.py", "symbols", "make_pass_decorator"],
+      ["Which module implements startup dispatch for shell completion across Bash, Zsh and Fish?", "src/click/shell_completion.py", "source", "shell_complete"],
+      ["Find the interactive terminal prompt implementation that can hide input.", "src/click/termui.py", "source", "prompt"],
+      ["Which local imports support opening files and standard streams?", "src/click/utils.py", "dependencies", "open_file"]
+    ]
+  },
+  "express": {
+    "url": "https://github.com/expressjs/express", "tag": "v5.1.0",
+    "commit": "cd7d4397c398a3f3ecadeaf9ef6ac1377bd414c4",
+    "cases": [
+      ["Which module constructs the Express application instance and imports the request and response prototypes?", "lib/express.js", "dependencies", "createApplication"],
+      ["Find the implementation of sending a file with its HTTP response headers.", "lib/response.js", "source", "sendFile"],
+      ["Where is the request query getter that invokes the configured parser?", "lib/request.js", "source", "query"],
+      ["Find the helper that compiles the configured ETag generator.", "lib/utils.js", "symbols", "compileETag"],
+      ["Where does an app mount middleware and delegate it to the router?", "lib/application.js", "dependencies", "app.use"]
+    ]
+  },
+  "django": {
+    "url": "https://github.com/django/django", "tag": "5.2",
+    "commit": "9e7cc2b628fe8fd3895986af9b7fc9525034c1b0",
+    "cases": [
+      ["Where is a route string converted into a regex with typed path converters?", "django/urls/resolvers.py", "source", "_route_to_regex"],
+      ["Find the handler that builds the middleware chain and delegates to a resolved view.", "django/core/handlers/base.py", "dependencies", "load_middleware"],
+      ["Find the function that parses entity tags from conditional HTTP headers.", "django/utils/http.py", "symbols", "parse_etags"],
+      ["Find the management command entry point called by manage.py.", "django/core/management/__init__.py", "symbols", "execute_from_command_line"],
+      ["Where does a migration loader collect SQL from a migration plan?", "django/db/migrations/loader.py", "source", "collect_sql"],
+      ["Find the per-view cache decorator and its local middleware imports.", "django/views/decorators/cache.py", "dependencies", "cache_page"]
+    ]},
+  "cpython": {
+    "url": "https://github.com/python/cpython", "tag": "v3.12.0",
+    "commit": "0fb18b02c8ad56299d6a2910be0bab8ad601ef24",
+    "cases": [
+      ["Where is the class that parses command-line arguments and constructs usage messages?", "Lib/argparse.py", "source", "class ArgumentParser"],
+      ["Find the standard-library function that produces a unified diff.", "Lib/difflib.py", "symbols", "def unified_diff"],
+      ["Which local dependencies are imported by the JSON encoder?", "Lib/json/encoder.py", "dependencies", "class JSONEncoder"],
+      ["Find the declaration that defines the abstract asynchronous event loop interface.", "Lib/asyncio/events.py", "symbols", "class AbstractEventLoop"]
+    ]
+  }
+}

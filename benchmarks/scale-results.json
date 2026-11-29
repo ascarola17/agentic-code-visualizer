@@ -1,0 +1,25 @@
+{
+  "commit": "68cead182cc24afdc3f1ce7c8ff5853aba14b65a",
+  "files": 19670,
+  "imports": 2014,
+  "scanned_bytes": 27154411,
+  "index_seconds": 173.3462,
+  "indexed_portion_only": false,
+  "index_notes": {
+    "oversize file": 7,
+    "binary or oversize file": 9
+  },
+  "search_query": "createScanner",
+  "search_top3": [
+    "src/compiler/scanner.ts",
+    "src/services/formatting/formattingScanner.ts",
+    "src/compiler/factory/nodeFactory.ts"
+  ],
+  "search_seconds": 0.000807,
+  "graph_focus": "src/compiler/scanner.ts",
+  "graph_depth": 2,
+  "graph_nodes": 45,
+  "graph_edges": 91,
+  "graph_clipped": true,
+  "graph_seconds": 8.5e-05
+}

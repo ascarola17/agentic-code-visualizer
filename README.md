@@ -1,24 +1,30 @@
-# Agentic Code Visualization for Interactive Learning
+# CodeLens
 
-CS 5390 — Andi Scarola, Jonathan Kim, Mash Momoh, Bryan Amato.
+CodeLens is a local workspace for exploring repository structure and studying small Python executions. It was built for CS 5390 by Andi Scarola, Jonathan Kim, Mash Momoh, and Bryan Amato.
 
-## Goal
-Turn actual Python execution traces into interactive educational visualizations. A local Qwen model selects a view from validated options; the trace, not the model, supplies values.
+## Repositories
 
-## Planned architecture
-- Isolated, resource-limited Python execution; no host execution of untrusted code.
-- Structured line/call/return events and variable snapshots.
-- Local llama.cpp model endpoint, validated visualization choices, deterministic fallback.
-- Interactive playback, arrays, variables and call stacks.
+Index a local directory or a public GitHub repository. Search indexed paths, declarations, and import names, or ask local Qwen to choose a starting file, a view, and related files. Click a node in the dependency graph to follow it. Change direction or depth to trace where a file imports code or where it is imported. Open **Symbols** to inspect declarations or **Source** to jump to a declaration or line.
 
-## Evaluation
-Compare fixed variable view, deterministic rules and model-selected views on labeled examples. Report accuracy, invalid choices, fallback frequency and latency. No results yet.
+## Execution
 
-## Status
-Initial project specification only; implementation and setup instructions pending.
+Pick a classroom example or enter trusted Python. Run it once and step, scrub, or play the captured trace at different speeds. The source highlight, changed variables, arrays, call frames, and console output follow the current step. Qwen can recommend an initial view. You can change it during playback.
 
-## References and credits
-Python Tutor (https://pythontutor.com/) and https://github.com/topics/codebase-visualization are candidate references. No third-party project code incorporated yet. AI assistance: ChatGPT helped draft this initial scaffold. Record exact licenses and attribution for any reused snippets.
+The execution subprocess runs with your account permissions. Use trusted snippets on a loopback-only instance. Repository indexing performs static analysis and never runs imported code.
 
-## Submission
-December 2, 2026, 5:59 PM: source ZIP with reproducibility instructions and evidence, editable three-slide deck, PDF, five-minute MP4. Each member submits all materials individually.
+## Getting started
+
+From the checkout root on Windows with Python 3.12:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run dashboard.py
+```
+
+Open [CodeLens on localhost](http://127.0.0.1:8502). The deterministic features work offline after installation. Start Ollama with the installed `qwen3.5:4b` model for Qwen-assisted views.
+
+- [Setup, tests, and benchmark commands](SETUP.md)
+- [Indexing, graph semantics, and known limitations](REPOSITORIES.md)
+- [Measured evaluation and test evidence](RESULTS.md)
+- [Open-source credits](CREDITS.md)

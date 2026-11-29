@@ -1,49 +1,179 @@
-﻿import streamlit as st
-import tempfile,subprocess,re
-from pathlib import Path
-from repo_index import index,search
+"""Repository workspace."""
+from collections import Counter
+from contextlib import nullcontext
+from pathlib import PurePosixPath
+from uuid import uuid4
+
+import streamlit as st
+
 from repo_agent import explore
+from repo_index import JS, neighborhood, search, source_window
+from repo_source import load_repository
+from ui import canvas, decision_status, header
 
-st.title("CodeLens â€” Repository Explorer")
-st.caption("Static analysis only. Imported repositories are never executed.")
-mode=st.radio("Source",["Local directory","Public GitHub URL"],horizontal=True)
-value=st.text_input("Directory or URL")
-if st.button("Index repository"):
+header("REPOSITORY WORKSPACE", "Explore a codebase", "Find your way from a question to the files, symbols, and imports behind it.")
+
+with st.form("repository", border=False):
+    source, location, submit = st.columns([1.2, 3, 1.1], vertical_alignment="bottom")
+    with source:
+        mode = st.selectbox("Repository source", ["Local directory", "Public GitHub URL"])
+    with location:
+        value = st.text_input("Directory or GitHub URL", placeholder="C:/projects/my-repository")
+    load = submit.form_submit_button("Index repository", type="primary", icon=":material/folder_open:",
+                                     width="stretch")
+if load:
     try:
-        if mode=="Public GitHub URL":
-            if not re.fullmatch(r"https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/?",value): raise ValueError("Enter a standard GitHub HTTPS repository URL")
-            with tempfile.TemporaryDirectory() as tmp:
-                subprocess.run(["git","-c","core.hooksPath=/dev/null","clone","--depth","1","--no-recurse-submodules","--",value,str(Path(tmp)/"repo")],check=True,timeout=90,capture_output=True)
-                data=index(Path(tmp)/"repo")
+        with st.spinner("Indexing source and resolving local imports…", show_time=True):
+            name, data = load_repository(value, remote=(mode == "Public GitHub URL"))
+    except (ValueError, OSError) as exc:
+        st.error(str(exc))
+    else:
+        for key in ("route", "focus", "preferred_view", "graph_event"):
+            st.session_state.pop(key, None)
+        st.session_state["repository_data"] = (uuid4().hex, name, data)
+        st.session_state["route_revision"] = 0
+        st.session_state["focus_revision"] = 0
+        if data["by_path"]:
+            st.session_state["focus"] = min(
+                data["by_path"],
+                key=lambda path: (-(len(data["incoming"].get(path, ())) + len(data["outgoing"].get(path, ()))), path),
+            )
+
+if "repository_data" not in st.session_state:
+    st.markdown(
+        '<div class="cl-empty"><strong>Load a repository to start exploring.</strong>'
+        '<span>Python and JavaScript / TypeScript include symbols and local import graphs. '
+        'Other supported source files appear in the index.</span></div>', unsafe_allow_html=True,
+    )
+    st.stop()
+
+repo_id, name, data = st.session_state["repository_data"]
+st.subheader(name)
+counts = Counter(item["language"] for item in data["files"])
+a, b, c, d = st.columns(4)
+a.metric("Source files", f'{len(data["files"]):,}', border=True)
+b.metric("Local imports", f'{len(data["edges"]):,}', border=True)
+c.metric("Declarations", f'{sum(len(item["symbols"]) for item in data["files"]):,}', border=True)
+d.metric("Languages", f"{len(counts):,}", border=True)
+if data["truncated"]:
+    st.warning("The index reached its file or byte budget. Search and graphs cover the indexed portion.")
+if data["skipped"]:
+    st.caption("Index notes · " + " · ".join(f"{n:,} {label}" for label, n in sorted(data["skipped"].items())))
+if not data["files"]:
+    st.info("No supported source files were indexed.")
+    st.stop()
+
+with st.form(f"navigation:{repo_id}", border=False):
+    query_box, a, b = st.columns([3.7, 1, 1], vertical_alignment="bottom")
+    question = query_box.text_input("Find files or ask about the code", key=f"route_query:{repo_id}", max_chars=500,
+                                    placeholder="Where is the request router implemented?")
+    lexical = a.form_submit_button("Find files", icon=":material/search:", width="stretch")
+    model = b.form_submit_button("Ask Qwen", type="primary", icon=":material/auto_awesome:", width="stretch")
+
+if lexical or model:
+    if question.strip():
+        with st.spinner("Choosing a route through indexed files…", show_time=True) if model else nullcontext():
+            plan = explore(data, question, use_model=model)
+        matches = search(data, question, 100)
+        exact = data["by_path"].get(question.strip().replace("\\", "/"))
+        if exact:
+            matches = [exact] + [item for item in matches if item != exact]
+        st.session_state["route"] = (question, plan, matches)
+        st.session_state["preferred_view"] = plan["view"].title()
+        st.session_state["route_revision"] += 1
+        st.session_state["focus_revision"] += 1
+        paths = plan["paths"] if model else [item["path"] for item in matches]
+        if paths:
+            st.session_state["focus"] = paths[0]
+    else:
+        st.session_state.pop("route", None)
+
+route = st.session_state.get("route")
+choices = []
+if route:
+    query, plan, matches = route
+    if plan["paths"]:
+        decision_status(plan, "weighted lexical search")
+        if plan["source"] == "model":
+            st.caption("Qwen route · " + " → ".join(plan["paths"]))
+    elif not matches:
+        st.info(f"No indexed paths or symbols matched “{query}”.")
+    choices = plan["paths"] + [item["path"] for item in matches]
+all_paths = data["by_path"]
+with st.expander("Browse indexed files"):
+    page_size = 100
+    page_max = (len(all_paths) - 1) // page_size + 1
+    page = int(st.number_input("Page", min_value=1, max_value=page_max, step=1, key=f"file_page:{repo_id}"))
+    page_paths = list(all_paths)[(page - 1) * page_size:page * page_size]
+    st.dataframe([{"Path": path, "Language": all_paths[path]["language"], "Lines": all_paths[path]["lines"]}
+                  for path in page_paths], hide_index=True, width="stretch", height=242)
+    st.caption(f"Page {page:,} of {page_max:,}")
+choices = list(dict.fromkeys(choices + page_paths))
+current = st.session_state.get("focus")
+if current in all_paths and current not in choices:
+    choices.insert(0, current)
+
+left, right = st.columns([3, 2], vertical_alignment="bottom")
+with left:
+    selection = st.selectbox("Focus file", choices, index=choices.index(current) if current in choices else 0,
+                             key=f'focus_picker:{repo_id}:{st.session_state["focus_revision"]}')
+with right:
+    views = ["Dependencies", "Symbols", "Source"]
+    view = st.radio("File view", views, index=views.index(st.session_state.get("preferred_view", "Dependencies")),
+                    key=f'view:{repo_id}:{st.session_state["route_revision"]}', horizontal=True)
+st.session_state["focus"] = selection
+item = all_paths[selection]
+
+if view == "Dependencies":
+    a, b, c = st.columns([2, 1, 3], vertical_alignment="bottom")
+    direction = a.selectbox("Direction", ["Both", "Imports", "Imported by"])
+    depth = b.selectbox("Depth", [1, 2, 3])
+    c.caption("Arrows point to imports. Select a node to follow it. Scroll to zoom, drag to pan.")
+    graph = neighborhood(data, selection, direction=direction, depth=depth)
+    if graph["clipped"]:
+        st.caption("Graph reached its 45-node or 220-import limit. Change direction or focus to see more.")
+    graph_key = f'dependency_canvas:{repo_id}:{st.session_state["focus_revision"]}:{selection}'
+    event = canvas(kind="graph", graph=graph, focus=selection, key=graph_key, default=None)
+    if isinstance(event, dict) and event.get("origin") == selection and event.get("id") != st.session_state.get("graph_event"):
+        target = event.get("path")
+        st.session_state["graph_event"] = event.get("id")
+        if isinstance(target, str) and any(node["path"] == target for node in graph["nodes"]) and target != selection:
+            st.session_state["focus"] = target
+            st.session_state["focus_revision"] += 1
+            st.rerun()
+    with st.expander("Declared imports", expanded=False):
+        if item["imports"]:
+            st.code("\n".join(item["imports"]), language=None)
         else:
-            if not Path(value).is_dir(): raise ValueError("Directory not found")
-            data=index(value)
-        st.session_state.repo=data
-    except Exception as e: st.error(str(e))
-if "repo" in st.session_state:
-    data=st.session_state.repo
-    a,b,c=st.columns(3)
-    a.metric("Files",len(data["files"])); b.metric("Resolved dependencies",len(data["edges"])); c.metric("Symbols",sum(len(f["symbols"]) for f in data["files"]))
-    if data["truncated"]: st.warning("Index capped at 3000 files.")
-    q=st.text_input("Find a feature or symbol","")
-    candidates=search(data,q,30) if q else data["files"][:30]
-    if q and st.button("Ask local agent"):
-        st.session_state.plan=explore(data,q)
-    if q and "plan" in st.session_state:
-        plan=st.session_state.plan
-        st.caption("Agent source: "+plan["source"]+" | View: "+plan["view"])
-        st.write(plan["paths"])
-        candidates=[f for path in plan["paths"] for f in data["files"] if f["path"]==path] or candidates
-    if candidates:
-        selected=st.selectbox("Focus file",[f["path"] for f in candidates])
-        f=next(f for f in candidates if f["path"]==selected)
-        related=[e for e in data["edges"] if selected in e][:40]
-        import json
-        graph="digraph G { rankdir=LR; node [shape=box]; "+json.dumps(selected)+"; "+" ".join(json.dumps(a)+" -> "+json.dumps(b)+";" for a,b in related)+" }"
-        st.graphviz_chart(graph)
-        st.subheader("Symbols"); st.dataframe(f["symbols"])
-        st.subheader("Imports"); st.write(f["imports"])
-    st.subheader("Indexed files")
-    st.dataframe([{"path":f["path"],"lines":f["lines"],"symbols":len(f["symbols"])} for f in data["files"]])
+            st.caption("No imports were recorded for this file.")
+elif view == "Symbols":
+    if item["symbols"]:
+        st.dataframe(item["symbols"], hide_index=True, width="stretch", column_order=["line", "name", "kind"])
+    else:
+        st.info("No declarations were recorded for this file.")
+else:
+    if item["lines"]:
+        browse, jump = st.columns([1, 3])
+        key = f"source_start:{repo_id}:{selection}"
+        symbols = {f'{symbol["name"]} · line {symbol["line"]}': symbol["line"]
+                   for symbol in item["symbols"]}
+        if symbols:
+            def jump_to_symbol():
+                target = st.session_state[f"source_jump:{repo_id}:{selection}"]
+                if target in symbols:
+                    st.session_state[key] = symbols[target]
 
-
+            jump.selectbox("Jump to a declaration", list(symbols), index=None, placeholder="Choose a symbol",
+                           key=f"source_jump:{repo_id}:{selection}", on_change=jump_to_symbol)
+        first = browse.number_input("First source line", min_value=1, max_value=item["lines"],
+                                    step=1, key=key)
+        excerpt, last, clipped = source_window(item, first)
+        st.caption(f'Lines {first:,}–{last:,} of {item["lines"]:,}' +
+                   (" · character limit reached" if clipped else ""))
+        extension = PurePosixPath(selection).suffix.casefold()
+        lang = ("python" if extension in {".py", ".pyi"} else
+                "typescript" if extension in {".ts", ".tsx", ".mts", ".cts"} else
+                "javascript" if extension in JS else "text")
+        st.code(excerpt or " ", language=lang, wrap_lines=True)
+    else:
+        st.info("This file is empty.")

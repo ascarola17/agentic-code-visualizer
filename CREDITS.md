@@ -1,0 +1,9 @@
+# Credits and licenses
+
+- CodeLens is a CS 5390 project by Andi Scarola, Jonathan Kim, Mash Momoh, and Bryan Amato. OpenAI Codex assisted with implementation, tests, benchmark tooling, and documentation.
+- Streamlit provides the localhost server, widgets, and custom component protocol under Apache-2.0. The graph and playback component code was written for CodeLens. [Streamlit source and license](https://github.com/streamlit/streamlit/blob/develop/LICENSE)
+- Ollama provides local inference under the MIT license. Qwen3.5-4B and Qwen2.5-Coder-7B-Instruct are released under Apache-2.0. Model weights and runtime are obtained separately. [Ollama license](https://github.com/ollama/ollama/blob/main/LICENSE) · [Qwen3.5-4B model](https://huggingface.co/Qwen/Qwen3.5-4B) · [Qwen2.5-Coder-7B-Instruct model](https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct)
+- Playwright is an Apache-2.0 browser test dependency. Git and Python are separately installed tools. [Playwright license](https://github.com/microsoft/playwright-python/blob/main/LICENSE)
+- Python Tutor is a conceptual reference for learner-facing line-by-line visualization. Its source and assets were not incorporated. [Python Tutor](https://pythontutor.com/)
+- Click and Django are BSD-3-Clause benchmark subjects, Express is MIT, and CPython 3.12 uses the Python Software Foundation License Version 2 with bundled notices. Source snapshots are fetched separately for evaluation. [Click license](https://github.com/pallets/click/blob/8.1.8/LICENSE.txt) · [Express license](https://github.com/expressjs/express/blob/v5.1.0/LICENSE) · [Django license](https://github.com/django/django/blob/5.2/LICENSE) · [CPython license](https://github.com/python/cpython/blob/v3.12.0/LICENSE)
+- The TypeScript compiler and test cases used in the separate scale check are Apache-2.0. [TypeScript v5.8.3 license](https://github.com/microsoft/TypeScript/blob/v5.8.3/LICENSE.txt)

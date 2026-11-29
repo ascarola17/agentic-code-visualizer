@@ -1,2 +1,20 @@
-# Repository mode
-Run `python -m streamlit run repo_app.py --server.address 127.0.0.1`. Use a local directory or public GitHub HTTPS URL. Git must be installed for cloning. Static analysis supports Python AST and approximate JavaScript/TypeScript imports and named declarations. Other listed languages are inventoried only. Graphs show resolved local imports, not full call graphs. Search is lexical, not model-directed yet. The existing app.py remains the separate execution explorer for trusted snippets. Run `python -m unittest test_core test_repo`. No repository-mode tests have been executed yet. No external source snippets incorporated.
+# Repository analysis
+
+The index walks ordinary source files in deterministic order. It skips hidden and common dependency/build directories and avoids following symlinks and Windows junctions. A public GitHub source is shallow-cloned to a temporary directory with submodules and Git LFS downloads disabled. Source and metadata remain available in the browser session after the checkout is deleted.
+
+- **Python** uses the standard-library AST for classes, functions, and declared imports. The resolver handles relative imports, package initializers, a conventional `src` or `Lib` root, and package-adjacent roots inferred from `__init__.py`.
+- **JavaScript and TypeScript** use lexical extraction for common declarations, static imports, exports from another module, and literal `require()` and `import()` calls. Resolution handles relative paths, common file extensions, index files, and common JS-to-TS extension substitutions.
+- **Other supported source languages** are indexed by path and line count. They support searchable paths and source windows.
+
+Search uses a weighted inverted index over file names, paths, symbols, and imports. It splits camel case and underscores, weights rare terms, and usually demotes tests and examples unless the question asks for them. Qwen only receives the top ten matches and returns numeric candidate IDs and one allowed view. CodeLens validates every decision and maps the IDs back to indexed paths. The first result becomes the focus. It cannot retrieve a file omitted by the initial shortlist.
+
+## Meaning of an edge
+
+An arrow `A → B` means CodeLens resolved an import declared in A to local source file B. Edges can appear even when an import is conditional. Graphs cover one to three hops with a cap of 45 files and 220 edges. Use **Imports** or **Imported by** to narrow a dense graph, and click a file to move the focus. The graph supports mouse and touch panning, zoom controls, and keyboard activation.
+
+## Limits
+
+- Indexing covers up to 30,000 supported files and 128 MB of scanned source, with a 512 KB per-file cap. A browser session keeps its index in memory until it is replaced or the session expires. Source windows show up to 120 lines or 20,000 characters at a time. The index is a snapshot. Reindex a changed checkout.
+- A missing edge can reflect an external dependency, build-time alias, generated module, unsupported resolver, parser error, dynamic code, or index bound. The graph does not measure runtime calls, execution frequency, or transitive package dependencies. JavaScript extraction approximates syntax and can misread uncommon constructs.
+- Repository URLs must use public GitHub HTTPS. Initial checkout time and disk use depend on the upstream tree. The clone has a 90-second timeout. Repository contents may contain sensitive metadata. This application is intended for work on a trusted local machine using loopback services.
+- Trusted Python playback captures the snippet's main-thread source frames. Line events report state before the highlighted line executes. Values are bounded snapshots, and change markers compare observations of the same frame. Per-execution limits include five seconds, 500 trace events, 8,000 output characters, and bounded local values. Native extensions and code outside the snippet are not traced. The child process has local account permissions and is unsuitable for executing code supplied by untrusted users.

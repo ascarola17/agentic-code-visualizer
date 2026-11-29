@@ -1,0 +1,43 @@
+[
+  {
+    "requested_model": "qwen2.5-coder:7b",
+    "paths": [
+      "src/click/shell_completion.py",
+      "src/click/core.py"
+    ],
+    "view": "source",
+    "source": "model",
+    "model": "qwen2.5-coder:7b",
+    "seconds": 8.415,
+    "load_seconds": 7.664,
+    "generated_tokens": 21
+  },
+  {
+    "requested_model": "qwen3.5:4b-16k",
+    "paths": [
+      "src/click/shell_completion.py",
+      "src/click/core.py",
+      "src/click/types.py"
+    ],
+    "view": "source",
+    "source": "model",
+    "model": "qwen3.5:4b-16k",
+    "seconds": 7.202,
+    "load_seconds": 6.318,
+    "generated_tokens": 30
+  },
+  {
+    "requested_model": "qwen3.5:4b",
+    "paths": [
+      "src/click/shell_completion.py",
+      "src/click/core.py",
+      "src/click/types.py"
+    ],
+    "view": "source",
+    "source": "model",
+    "model": "qwen3.5:4b",
+    "seconds": 7.683,
+    "load_seconds": 6.766,
+    "generated_tokens": 30
+  }
+]
