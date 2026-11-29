@@ -27,8 +27,19 @@ button:focus-visible,select:focus-visible,input:focus-visible,.node:focus-visibl
 .node .parent {fill:#4a675a;}
 .node.focus text {fill:#fff;}
 .node.focus .parent {fill:#ceefdf;}
-.edge {fill:none; stroke:#6c9482; stroke-width:1.6px;}
-.edge.focused {stroke:#217360; stroke-width:2px;}
+.edge {fill:none; stroke:#6c9482; stroke-width:calc(1.6px + var(--weight, 0) * 1px);}
+.edge.focused {stroke:#217360; stroke-width:calc(2px + var(--weight, 0) * 1px);}
+.edge.incoming {stroke:#945728; stroke-dasharray:5 3;}
+.edge.outgoing {stroke:#18705c;}
+.edge.incoming,.edge.outgoing {stroke-width:calc(3px + var(--weight, 0) * 1px);}
+.edge.dim {opacity:.19;}
+.node.dim {opacity:.45;}
+.graph-info {display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .85rem;
+  border-top:1px solid var(--border); padding:.62rem .9rem; color:var(--quiet); font-size:.82rem;}
+.graph-status {flex:1 1 20rem; overflow-wrap:anywhere;}
+.graph-key {display:inline-flex; align-items:center; gap:.35rem;}
+.graph-key::before {content:""; width:1.05rem; border-top:2px solid #18705c;}
+.graph-key.incoming::before {border-top:2px dashed #945728;}
 .timeline {width:calc(100% - 2rem); margin:.15rem 1rem .9rem; accent-color:var(--accent);}
 .step-counter {color:var(--quiet); font-size:.84rem; min-width:93px;}
 .controls label {display:flex; align-items:center; gap:.4rem; color:var(--quiet); font-size:.83rem;}

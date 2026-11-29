@@ -258,6 +258,44 @@ def search(data, question, limit=12):
     return [data["by_path"][path] for path in ranked]
 
 
+def folder_for(path):
+    return path.rpartition("/")[0] or "."
+
+
+def folder_index(data):
+    """Aggregate cross-folder file edges and pick a representative file per folder."""
+    representative, counts, activity = {}, defaultdict(int), {}
+    by_file = {path: folder_for(path) for path in data["by_path"]}
+    for path, folder in by_file.items():
+        counts[folder] += 1
+        rank = (-(len(data["incoming"].get(path, ())) + len(data["outgoing"].get(path, ()))), path)
+        if folder not in activity or rank < activity[folder]:
+            activity[folder] = rank
+            representative[folder] = path
+    weights = defaultdict(int)
+    for source, target in data["edges"]:
+        left, right = by_file[source], by_file[target]
+        if left != right:
+            weights[left, right] += 1
+    outgoing, incoming = defaultdict(list), defaultdict(list)
+    for left, right in sorted(weights, key=lambda edge: (-weights[edge], edge)):
+        outgoing[left].append(right)
+        incoming[right].append(left)
+    return {"by_path": representative, "outgoing": outgoing, "incoming": incoming,
+            "weights": weights, "counts": counts}
+
+
+def folder_neighborhood(folders, focus, *, depth=1, direction="Both"):
+    graph = neighborhood(folders, focus, depth=depth, direction=direction)
+    for node in graph["nodes"]:
+        folder = node["path"]
+        node["label"] = folder.rsplit("/", 1)[-1] if folder != "." else "Repository root"
+        count = folders["counts"][folder]
+        node["subtitle"] = f"{count:,} {'file' if count == 1 else 'files'}"
+    graph["edges"] = [(left, right, folders["weights"][left, right]) for left, right in graph["edges"]]
+    return graph
+
+
 def neighborhood(data, focus, *, depth=1, direction="Both", limit=45):
     """Choose a deterministic bounded neighborhood without walking the full edge list."""
     directions = {"Both": ("outgoing", "incoming"), "Imports": ("outgoing",),

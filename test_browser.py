@@ -155,6 +155,42 @@ class BrowserTests(unittest.TestCase):
         self.page.get_by_text("Symbols", exact=True).click()
         expect(self.page.get_by_test_id("stDataFrame").last).to_be_visible()
 
+    def test_folder_graph_highlights_weighted_imports_and_opens_file_graph(self):
+        folder_repo = self.temp / "folders"
+        for name, source in {
+            "main.py": "from pkg import worker, helper",
+            "pkg/worker.py": "from . import helper\nfrom services import net",
+            "pkg/helper.py": "",
+            "services/net.py": "",
+        }.items():
+            path = folder_repo / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(source, encoding="utf-8")
+        self.load_fixture(folder_repo)
+        q = self.page.get_by_role("textbox", name="Find files or ask about the code")
+        q.fill("main.py")
+        self.page.get_by_role("button", name="Find files").click()
+        expect(self.page.get_by_role("radio", name="Symbols")).to_be_checked()
+        self.page.get_by_text("Dependencies", exact=True).click()
+        self.page.get_by_text("Folders", exact=True).click()
+        graph = self.graph()
+        pkg = graph.get_by_role("button", name="pkg", exact=True)
+        expect(pkg).to_be_visible()
+        viewport = graph.locator("svg.graph > g")
+        before = viewport.get_attribute("transform")
+        graph.get_by_role("button", name="Zoom in").click()
+        self.assertNotEqual(viewport.get_attribute("transform"), before)
+        graph.get_by_role("button", name="Fit all").click()
+        expect(viewport).to_have_attribute("transform", before)
+        pkg.hover()
+        expect(graph.locator(".graph-status")).to_contain_text("2 incoming")
+        expect(graph.locator(".edge.incoming")).to_have_count(1)
+        pkg.press("Enter")
+        expect(pkg).to_have_attribute("aria-pressed", "true")
+        expect(graph.get_by_role("button", name="services", exact=True)).to_be_visible()
+        self.page.get_by_role("button", name="Open file graph for this folder").click()
+        expect(graph.get_by_role("button", name="pkg/worker.py", exact=True)).to_have_attribute("aria-pressed", "true")
+
     def test_qwen_route_and_fallback(self):
         self.load_fixture()
         expect(self.graph().locator(".node.focus")).to_have_attribute("aria-label", "helpers.py")

@@ -25,20 +25,30 @@ const svg = (tag, attrs, parent, label) => {
 };
 const truncate = (text, count) => text.length > count ? "…" + text.slice(1 - count) : text;
 
-function makeGraph({graph, focus}) {
+function makeGraph({graph, focus, grouped}) {
   const board = element("section", "board", root);
   const toolbar = element("div", "graphbar", board);
-  element("strong", "", toolbar, "Dependency graph");
-  element("span", "", toolbar, graph.nodes.length + (graph.nodes.length === 1 ? " file · " : " files · ") + graph.edges.length +
-    (graph.edges.length === 1 ? " import" : " imports"));
+  element("strong", "", toolbar, grouped ? "Folder dependency graph" : "File dependency graph");
+  const unit = grouped ? "folder" : "file";
+  const connections = grouped ? "connection" : "import";
+  const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+  element("span", "", toolbar, plural(graph.nodes.length, unit) + " · " + plural(graph.edges.length, connections));
   button(toolbar, "−", () => zoom(.8), "Zoom out").setAttribute("aria-label", "Zoom out");
   button(toolbar, "+", () => zoom(1.25), "Zoom in").setAttribute("aria-label", "Zoom in");
-  button(toolbar, "Reset view", fit);
+  button(toolbar, "Fit all", () => fit(true));
+  button(toolbar, "Reset view", () => fit());
   const scene = svg("svg", {class: "graph", role: "group", "aria-label": "Interactive dependency graph"}, board);
+  const footer = element("div", "graph-info", board);
+  const status = element("span", "graph-status", footer);
+  status.setAttribute("aria-live", "polite");
+  element("span", "graph-key incoming", footer, "Imported by");
+  element("span", "graph-key outgoing", footer, "Imports");
   const definitions = svg("defs", {}, scene);
-  const arrow = svg("marker", {id:"arrow", markerWidth:8, markerHeight:8, refX:6, refY:4,
-    orient:"auto", markerUnits:"userSpaceOnUse"}, definitions);
-  svg("path", {d:"M0 0 L8 4 L0 8 Z", fill:"#457766"}, arrow);
+  for (const [id, color] of [["arrow","#457766"], ["incoming","#945728"], ["outgoing","#18705c"]]) {
+    const marker = svg("marker", {id, markerWidth:8, markerHeight:8, refX:7, refY:4,
+      orient:"auto", markerUnits:"userSpaceOnUse"}, definitions);
+    svg("path", {d:"M0 0 L8 4 L0 8 Z", fill:color}, marker);
+  }
   const viewport = svg("g", {}, scene);
   const layers = Map.groupBy ? Map.groupBy(graph.nodes, node => node.layer) : new Map();
   if (!Map.groupBy) for (const node of graph.nodes) {
@@ -50,7 +60,30 @@ function makeGraph({graph, focus}) {
   for (const [layer, nodes] of layers) {
     nodes.forEach((node, index) => local.set(node.path, [layer * column, (index - (nodes.length-1)/2) * row]));
   }
-  for (const [source, target] of graph.edges) {
+  const links = [], nodeElements = new Map();
+  let hovered = null, keyboard = null;
+  function highlight() {
+    const active = hovered || keyboard;
+    let incoming = 0, outgoing = 0;
+    const related = new Set([active]);
+    for (const {source, target, edge, count} of links) {
+      const direction = active === source ? "outgoing" : active === target ? "incoming" : "";
+      if (direction) {
+        related.add(active === source ? target : source);
+        if (direction === "incoming") incoming += count;
+        else outgoing += count;
+      }
+      edge.classList.toggle("incoming", direction === "incoming");
+      edge.classList.toggle("outgoing", direction === "outgoing");
+      edge.classList.toggle("dim", Boolean(active && !direction));
+      edge.setAttribute("marker-end", "url(#" + (direction || "arrow") + ")");
+    }
+    for (const [path, node] of nodeElements) node.classList.toggle("dim", Boolean(active && !related.has(path)));
+    const label = active === "." && grouped ? "Repository root" : active;
+    status.textContent = active ? label + " · " + incoming + " incoming · " + outgoing + " outgoing shown" :
+      "Hover or focus a node to inspect its connections.";
+  }
+  for (const [source, target, count = 1] of graph.edges) {
     const [x1, y1] = local.get(source), [x2, y2] = local.get(target);
     const sign = x1 <= x2 ? 1 : -1;
     const start = x1 + sign * boxWidth/2, end = x2 - sign * boxWidth/2;
@@ -58,25 +91,37 @@ function makeGraph({graph, focus}) {
     const path = x1 === x2 ? "M"+(x1+boxWidth/2)+" "+y1+" C"+(x1+boxWidth/2+39)+" "+y1+
       " "+(x2+boxWidth/2+39)+" "+y2+" "+(x2+boxWidth/2)+" "+y2 :
       "M"+start+" "+y1+" C"+mid+" "+y1+" "+mid+" "+y2+" "+end+" "+y2;
-    svg("path", {d:path, class:source === focus || target === focus ? "edge focused" : "edge",
+    const edge = svg("path", {d:path, class:source === focus || target === focus ? "edge focused" : "edge",
       "marker-end":"url(#arrow)"}, viewport);
+    if (grouped) {
+      edge.style.setProperty("--weight", Math.min(2.5, Math.log2(count) * .4));
+      svg("title", {}, edge, source + " → " + target + " · " + plural(count, "file import"));
+    }
+    links.push({source, target, count, edge});
   }
-  for (const {path} of graph.nodes) {
+  for (const {path, label, subtitle} of graph.nodes) {
     const [nodeX,nodeY] = local.get(path);
     const node = svg("g", {class: path===focus ? "node focus" : "node", tabindex:0, role:"button",
       "aria-label":path, "aria-pressed":String(path===focus),
       transform:"translate("+nodeX+" "+nodeY+")"}, viewport);
-    svg("title", {}, node, path);
+    nodeElements.set(path, node);
+    svg("title", {}, node, path === "." && grouped ? "Repository root" : path);
     svg("rect", {x:-boxWidth/2,y:-boxHeight/2,width:boxWidth,height:boxHeight,rx:8}, node);
     const parts = path.split("/");
-    svg("text", {x:0,y:-3,"text-anchor":"middle","font-size":12,"font-weight":700}, node, truncate(parts.pop(),24));
+    const name = parts.pop();
+    svg("text", {x:0,y:-3,"text-anchor":"middle","font-size":12,"font-weight":700}, node, truncate(label || name,24));
     svg("text", {x:0,y:15,"text-anchor":"middle","font-size":10,class:"parent"}, node,
-      truncate(parts.join("/") || "Repository root",27));
+      truncate(subtitle || parts.join("/") || "Repository root",27));
     const follow = () => {
       if (path !== focus) send("streamlit:setComponentValue", {value:{path, origin:focus,
         id:Date.now().toString() + Math.random().toString()}, dataType:"json"});
     };
+    node.addEventListener("pointerenter", () => {hovered = path; highlight();});
+    node.addEventListener("pointerleave", () => {hovered = null; highlight();});
+    node.addEventListener("blur", () => {keyboard = null; highlight();});
     node.addEventListener("focus", () => {
+      keyboard = path;
+      highlight();
       const viewX = x + nodeX * scale, viewY = y + nodeY * scale;
       if (viewX < 20 || viewX > scene.clientWidth - 20 || viewY < 20 || viewY > scene.clientHeight - 20) {
         x = scene.clientWidth/2 - nodeX*scale;
@@ -91,17 +136,21 @@ function makeGraph({graph, focus}) {
   }
   let x=0,y=0,scale=1, drag;
   function draw() { viewport.setAttribute("transform", "translate("+x+" "+y+") scale("+scale+")"); }
-  function fit() {
-    const xs = [...local.values()].map(point => point[0]);
-    const min = Math.min(...xs), max = Math.max(...xs);
+  function fit(showAll = false) {
+    const points = [...local.values()];
+    const xs = points.map(point => point[0]), ys = points.map(point => point[1]);
+    const left = Math.min(...xs), right = Math.max(...xs);
+    const top = Math.min(...ys), bottom = Math.max(...ys);
     const width = scene.clientWidth, height = scene.clientHeight;
-    scale = Math.min(1.04, (width-42)/(max-min+boxWidth));
-    x = width/2-(max+min)/2*scale;
-    y = height/2;
+    const scaleX = (width-42)/(right-left+boxWidth+24);
+    const scaleY = (height-36)/(bottom-top+boxHeight);
+    scale = Math.max(.025, Math.min(1.04, scaleX, showAll ? scaleY : 1.04));
+    x = width/2-(right+left)/2*scale;
+    y = height/2-(showAll ? (bottom+top)/2*scale : 0);
     draw();
   }
   function zoom(factor, px=scene.clientWidth/2, py=scene.clientHeight/2) {
-    const next = Math.max(.12, Math.min(3, scale*factor));
+    const next = Math.max(.025, Math.min(3, scale*factor));
     x = px-(px-x)*next/scale;
     y = py-(py-y)*next/scale;
     scale=next;
@@ -127,7 +176,8 @@ function makeGraph({graph, focus}) {
     drag = undefined; scene.classList.remove("panning");
   });
   fit();
-  const resize = new ResizeObserver(fit);
+  highlight();
+  const resize = new ResizeObserver(() => fit());
   resize.observe(scene);
   return () => resize.disconnect();
 }

@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from repo_agent import explore
-from repo_index import filesystem_path, index, neighborhood, search, source_window
+from repo_index import filesystem_path, folder_index, folder_neighborhood, index, neighborhood, search, source_window
 from repo_source import load_repository
 
 
@@ -100,6 +100,19 @@ function buildHTTPResponse() {}""")
         target.write_text("def distant_symbol(): pass", encoding="utf-8")
         result = index(self.root)
         self.assertEqual(search(result, "distant_symbol")[0]["path"], "deep/" + relative)
+
+    def test_folder_neighborhood_counts_cross_folder_imports(self):
+        self.put("main.py", "from pkg import worker, helper")
+        self.put("pkg/worker.py", "from . import helper\nfrom services import net")
+        self.put("pkg/helper.py", "")
+        self.put("services/net.py", "")
+        folders = folder_index(index(self.root))
+        graph = folder_neighborhood(folders, ".", depth=2, direction="Imports")
+        self.assertCountEqual(graph["edges"], [(".", "pkg", 2), ("pkg", "services", 1)])
+        self.assertEqual(folders["by_path"]["pkg"], "pkg/worker.py")
+        self.assertEqual([node["subtitle"] for node in graph["nodes"] if node["path"] == "pkg"], ["2 files"])
+        incoming = folder_neighborhood(folders, "services", direction="Imported by")
+        self.assertEqual(incoming["edges"], [("pkg", "services", 1)])
 
     def test_neighborhood_depth_direction_and_cycle(self):
         self.put("a.py", "import b")

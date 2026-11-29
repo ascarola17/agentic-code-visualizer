@@ -10,7 +10,9 @@ Search uses a weighted inverted index over file names, paths, symbols, and impor
 
 ## Meaning of an edge
 
-An arrow `A → B` means CodeLens resolved an import declared in A to local source file B. Edges can appear even when an import is conditional. Graphs cover one to three hops with a cap of 45 files and 220 edges. Use **Imports** or **Imported by** to narrow a dense graph, and click a file to move the focus. The graph supports mouse and touch panning, zoom controls, and keyboard activation.
+An arrow `A → B` means CodeLens resolved an import declared in A to local source file B. Edges can appear even when an import is conditional. Graphs cover one to three hops with a cap of 45 files and 220 edges. Use **Imports** or **Imported by** to narrow a dense graph, and click a file to move the focus. The graph supports mouse and touch panning, zoom controls, Fit all, and keyboard activation. Hover or focus a node to see the visible imports in each direction.
+
+Choose **Folders** to group files by their immediate parent directory. Each arrow counts resolved file-to-file edges crossing between those folders, and thicker arrows indicate more edges. Select a folder to refocus, then use **Open file graph for this folder** to inspect individual imports. Folder-mode depth counts folder hops.
 
 ## Limits
 

@@ -7,7 +7,7 @@ from uuid import uuid4
 import streamlit as st
 
 from repo_agent import explore
-from repo_index import JS, neighborhood, search, source_window
+from repo_index import JS, folder_for, folder_index, folder_neighborhood, neighborhood, search, source_window
 from repo_source import load_repository
 from ui import canvas, decision_status, header
 
@@ -125,20 +125,35 @@ st.session_state["focus"] = selection
 item = all_paths[selection]
 
 if view == "Dependencies":
-    a, b, c = st.columns([2, 1, 3], vertical_alignment="bottom")
+    a, b, c = st.columns([2, 1, 2], vertical_alignment="bottom")
     direction = a.selectbox("Direction", ["Both", "Imports", "Imported by"])
     depth = b.selectbox("Depth", [1, 2, 3])
-    c.caption("Arrows point to imports. Select a node to follow it. Scroll to zoom, drag to pan.")
-    graph = neighborhood(data, selection, direction=direction, depth=depth)
+    level_key = f"graph_level:{repo_id}"
+    level = c.radio("Graph level", ["Files", "Folders"], key=level_key, horizontal=True)
+    grouped = level == "Folders"
+    if grouped:
+        if "folder_index" not in data:
+            data["folder_index"] = folder_index(data)
+        folders = data["folder_index"]
+        focus = folder_for(selection)
+        by_node = folders["by_path"]
+        graph = folder_neighborhood(folders, focus, direction=direction, depth=depth)
+        st.caption("Arrows combine imports between folders. Select a folder to refocus.")
+        st.button("Open file graph for this folder",
+                  on_click=lambda: st.session_state.update({level_key: "Files"}))
+    else:
+        focus = selection
+        graph = neighborhood(data, focus, direction=direction, depth=depth)
+        st.caption("Arrows point to imported files. Select a file to refocus.")
     if graph["clipped"]:
-        st.caption("Graph reached its 45-node or 220-import limit. Change direction or focus to see more.")
-    graph_key = f'dependency_canvas:{repo_id}:{st.session_state["focus_revision"]}:{selection}'
-    event = canvas(kind="graph", graph=graph, focus=selection, key=graph_key, default=None)
-    if isinstance(event, dict) and event.get("origin") == selection and event.get("id") != st.session_state.get("graph_event"):
+        st.caption("Graph reached its 45-node or 220-connection limit. Change direction or focus to see more.")
+    graph_key = f'dependency_canvas:{repo_id}:{st.session_state["focus_revision"]}:{level}:{focus}'
+    event = canvas(kind="graph", graph=graph, focus=focus, grouped=grouped, key=graph_key, default=None)
+    if isinstance(event, dict) and event.get("origin") == focus and event.get("id") != st.session_state.get("graph_event"):
         target = event.get("path")
         st.session_state["graph_event"] = event.get("id")
-        if isinstance(target, str) and any(node["path"] == target for node in graph["nodes"]) and target != selection:
-            st.session_state["focus"] = target
+        if isinstance(target, str) and target != focus and any(node["path"] == target for node in graph["nodes"]):
+            st.session_state["focus"] = by_node[target] if grouped else target
             st.session_state["focus_revision"] += 1
             st.rerun()
     with st.expander("Declared imports", expanded=False):

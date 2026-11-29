@@ -4,7 +4,7 @@ CodeLens is a local workspace for exploring repository structure and studying sm
 
 ## Repositories
 
-Index a local directory or a public GitHub repository. Search indexed paths, declarations, and import names, or ask local Qwen to choose a starting file, a view, and related files. Click a node in the dependency graph to follow it. Change direction or depth to trace where a file imports code or where it is imported. Open **Symbols** to inspect declarations or **Source** to jump to a declaration or line.
+Index a local directory or a public GitHub repository. Search indexed paths, declarations, and import names, or ask local Qwen to choose a starting file, a view, and related files. Switch between individual file imports and weighted folder connections. Hover or tab to a node to highlight its imports, or select it to refocus the graph. Change direction or depth to trace where a file imports code or where it is imported. Open **Symbols** to inspect declarations or **Source** to jump to a declaration or line.
 
 ## Execution
 
