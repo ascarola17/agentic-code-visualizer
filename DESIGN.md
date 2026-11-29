@@ -3,16 +3,17 @@ version: alpha
 name: CodeLens
 description: A local repository and Python execution workbench.
 colors:
-  canvas: "#F5F8F6"
+  canvas: "#F4F8FB"
   surface: "#FFFFFF"
-  ink: "#172B24"
-  muted: "#4A665B"
-  primary: "#176455"
-  node-hover: "#E0F2E8"
-  terminal: "#102923"
-  terminal-text: "#E3F0E8"
-  incoming: "#945728"
-  outgoing: "#18705C"
+  ink: "#12202F"
+  muted: "#405B71"
+  primary: "#176B71"
+  node-hover: "#DDF2EF"
+  terminal: "#17324D"
+  terminal-text: "#EDF5FA"
+  incoming: "#F26B5B"
+  outgoing: "#2BA6A8"
+  highlight: "#F3C969"
 typography:
   heading:
     fontSize: 2.75rem
@@ -48,6 +49,8 @@ components:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.surface}"
     rounded: "{rounded.control}"
+  walkthrough-pulse:
+    backgroundColor: "{colors.highlight}"
   graph-panel:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
@@ -64,7 +67,7 @@ CodeLens helps a learner find an implementation in a real repository or follow a
 
 ## Colors
 
-Use the pale canvas behind white work surfaces. Green marks the current focus and primary actions. Incoming links use a brown dashed stroke, and outgoing links use a solid green stroke. Labels reinforce both directions.
+The Stage 1 slide deck supplies the navy canvas, white and mint cards, teal, coral, and gold. Use navy for the graph stage and code, mint for focused nodes, and gold for the active line and newly revealed links. Incoming links use a dashed coral stroke. Outgoing links use a solid teal stroke. Labels reinforce both directions.
 
 ## Typography
 
@@ -76,7 +79,7 @@ Keep source and search controls above the graph. Fit all shows the current neigh
 
 ## Motion
 
-Animate changed runtime values in response to playback. Respect reduced-motion preferences and keep keyboard focus visible.
+Reveal dependencies one hop at a time during the walkthrough, and briefly animate new connections or recorded calls. Animate changed runtime values in response to playback. Respect reduced-motion preferences and keep keyboard focus visible.
 
 ## Components
 

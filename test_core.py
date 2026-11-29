@@ -23,6 +23,9 @@ class CoreTests(unittest.TestCase):
         self.assertTrue(any(rule(event) == "stack" for event in result["events"]))
         call = next(e for e in result["events"] if e["event"] == "call" and e["stack"][0] == "f")
         returned = next(e for e in result["events"] if e["event"] == "return" and e["stack"][0] == "f")
+        module = next(e for e in result["events"] if e["event"] == "call" and e["stack"][0] == "<module>")
+        self.assertIsNone(module["caller_id"])
+        self.assertEqual(call["caller_id"], module["frame_id"])
         self.assertEqual(call["frame_id"], returned["frame_id"])
         self.assertEqual(returned["detail"], 3)
 

@@ -25,10 +25,10 @@ const svg = (tag, attrs, parent, label) => {
 };
 const truncate = (text, count) => text.length > count ? "…" + text.slice(1 - count) : text;
 
-function makeGraph({graph, focus, grouped}) {
+function makeGraph({graph, focus, grouped, walkthrough}) {
   const board = element("section", "board", root);
   const toolbar = element("div", "graphbar", board);
-  element("strong", "", toolbar, grouped ? "Folder dependency graph" : "File dependency graph");
+  element("strong", "", toolbar, walkthrough ? "Dependency walkthrough" : grouped ? "Folder dependency graph" : "File dependency graph");
   const unit = grouped ? "folder" : "file";
   const connections = grouped ? "connection" : "import";
   const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
@@ -38,6 +38,7 @@ function makeGraph({graph, focus, grouped}) {
   button(actions, "+", () => zoom(1.25), "Zoom in").setAttribute("aria-label", "Zoom in");
   button(actions, "Fit all", () => fit(true));
   button(actions, "Reset view", () => fit());
+  const player = walkthrough ? element("div", "walk-player", board) : null;
   const scene = svg("svg", {class: "graph", role: "group", "aria-label": "Interactive dependency graph"}, board);
   const footer = element("div", "graph-info", board);
   const status = element("span", "graph-status", footer);
@@ -45,7 +46,7 @@ function makeGraph({graph, focus, grouped}) {
   element("span", "graph-key incoming", footer, "Imported by");
   element("span", "graph-key outgoing", footer, "Imports");
   const definitions = svg("defs", {}, scene);
-  for (const [id, color] of [["arrow","#457766"], ["incoming","#945728"], ["outgoing","#18705c"]]) {
+  for (const [id, color] of [["arrow","#92b3c4"], ["incoming","#f26b5b"], ["outgoing","#2ba6a8"]]) {
     const marker = svg("marker", {id, markerWidth:8, markerHeight:8, refX:7, refY:4,
       orient:"auto", markerUnits:"userSpaceOnUse"}, definitions);
     svg("path", {d:"M0 0 L8 4 L0 8 Z", fill:color}, marker);
@@ -78,10 +79,12 @@ function makeGraph({graph, focus, grouped}) {
   const links = [], nodeElements = new Map();
   let hovered = null, keyboard = null;
   function highlight() {
-    const active = hovered || keyboard;
+    const candidate = hovered || keyboard;
+    const active = nodeElements.get(candidate)?.classList.contains("walk-hidden") ? null : candidate;
     let incoming = 0, outgoing = 0;
     const related = new Set([active]);
     for (const {source, target, edge, count} of links) {
+      if (edge.classList.contains("walk-hidden")) continue;
       const direction = active === source ? "outgoing" : active === target ? "incoming" : "";
       if (direction) {
         related.add(active === source ? target : source);
@@ -96,7 +99,7 @@ function makeGraph({graph, focus, grouped}) {
     for (const [path, node] of nodeElements) node.classList.toggle("dim", Boolean(active && !related.has(path)));
     const label = active === "." && grouped ? "Repository root" : active;
     status.textContent = active ? label + " · " + incoming + " incoming · " + outgoing + " outgoing shown" :
-      "Hover or tab to inspect a node. Drag to pan.";
+      walkthrough ? "Select a revealed file to start a new walkthrough." : "Hover or tab to inspect a node. Drag to pan.";
   }
   for (const [source, target, count = 1] of graph.edges) {
     const [x1, y1] = local.get(source), [x2, y2] = local.get(target);
@@ -112,7 +115,7 @@ function makeGraph({graph, focus, grouped}) {
       edge.style.setProperty("--weight", Math.min(2.5, Math.log2(count) * .4));
       svg("title", {}, edge, source + " → " + target + " · " + plural(count, "file import"));
     }
-    links.push({source, target, count, edge});
+    links.push({source, target, count, edge, path});
   }
   for (const {path, label, subtitle} of graph.nodes) {
     const [nodeX,nodeY] = local.get(path);
@@ -197,16 +200,125 @@ function makeGraph({graph, focus, grouped}) {
   for (const type of ["pointerup","pointercancel","lostpointercapture"]) scene.addEventListener(type, () => {
     drag = undefined; scene.classList.remove("panning");
   });
-  fit();
+  fit(Boolean(walkthrough));
   highlight();
-  const resize = new ResizeObserver(() => fit());
+  const resize = new ResizeObserver(() => fit(Boolean(walkthrough)));
   resize.observe(scene);
-  return () => resize.disconnect();
+  const stopWalkthrough = player ? makeWalkthrough(player, graph, nodeElements, links, viewport, highlight) : () => {};
+  return () => {
+    stopWalkthrough();
+    resize.disconnect();
+  };
+}
+
+function makeWalkthrough(player, graph, nodeElements, links, viewport, highlight) {
+  const hops = new Map(graph.nodes.map(node => [node.path, node.hops]));
+  const end = Math.max(...hops.values());
+  let step = 0, timer = null;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const controls = element("div", "controls walk-controls", player);
+  const back = button(controls, "Back", () => {pause(); show(step - 1);});
+  const play = button(controls, "Play", toggle);
+  play.className = "primary";
+  const next = button(controls, "Next", () => {pause(); show(step + 1);});
+  button(controls, "Restart", () => {pause(); show(0);});
+  const heading = element("span", "walk-step", controls);
+  heading.setAttribute("role", "status");
+  const slider = element("input", "timeline walk-timeline", player);
+  Object.assign(slider, {type:"range", min:0, max:end, step:1, value:0});
+  slider.setAttribute("aria-label", "Dependency hop");
+  slider.addEventListener("input", () => {pause(); show(Number(slider.value));});
+  const pulses = svg("g", {"aria-hidden":"true", class:"walk-pulses"}, viewport);
+
+  function show(index) {
+    const previous = step;
+    step = Math.min(end, Math.max(0, index));
+    slider.value = step;
+    slider.disabled = end === 0;
+    back.disabled = step === 0;
+    next.disabled = step === end;
+    play.disabled = end === 0;
+    const visible = graph.nodes.filter(node => node.hops <= step).length;
+    heading.textContent = (step === 0 ? "Start at the focus file" : "Hop " + step + " of " + end) +
+      " · " + visible + " of " + graph.nodes.length + " files";
+    pulses.replaceChildren();
+    for (const [path, node] of nodeElements) {
+      const shown = hops.get(path) <= step;
+      node.classList.toggle("walk-hidden", !shown);
+      node.classList.toggle("walk-arrival", shown && hops.get(path) > previous);
+      node.setAttribute("tabindex", shown ? "0" : "-1");
+    }
+    for (const {source, target, edge, path} of links) {
+      const arrival = Math.max(hops.get(source), hops.get(target));
+      edge.classList.toggle("walk-hidden", arrival > step);
+      if (arrival <= step && arrival > previous && !reduced.matches) {
+        const pulse = svg("path", {d:path, pathLength:1, class:"walk-pulse"}, pulses);
+        pulse.addEventListener("animationend", () => pulse.remove(), {once:true});
+      }
+    }
+    highlight();
+  }
+
+  function pause() {
+    clearInterval(timer);
+    timer = null;
+    play.textContent = "Play";
+  }
+
+  function toggle() {
+    if (timer !== null) {pause(); return;}
+    if (step === end) show(0);
+    play.textContent = "Pause";
+    timer = setInterval(() => {
+      show(step + 1);
+      if (step === end) pause();
+    }, 1250);
+  }
+  show(0);
+  return pause;
 }
 
 const display = value => JSON.stringify(value);
+
+function renderCallTree(details, calls, through, current) {
+  const seen = calls.filter(call => call.step <= through);
+  const byId = new Map(seen.map(call => [call.id, call]));
+  const currentPath = [];
+  for (let call = byId.get(current.frame_id); call && currentPath.length < 40; call = byId.get(call.caller)) {
+    currentPath.push(call.id);
+  }
+  const visible = new Set(currentPath);
+  for (let i = seen.length - 1; i >= 0 && visible.size < 40; i--) {
+    visible.add(seen[i].id);
+  }
+  const recent = seen.filter(call => visible.has(call.id));
+  const childLists = new Map();
+  const rootList = element("ul", "call-tree", details);
+  for (const call of recent) {
+    let branch = rootList;
+    if (visible.has(call.caller) && childLists.has(call.caller)) {
+      branch = childLists.get(call.caller);
+    }
+    const row = element("li", "", branch);
+    const active = call.id === current.frame_id;
+    const card = element("div", "call-node" + (active ? " active" : "") +
+      (call.step === through ? " new" : ""), row);
+    if (active) card.setAttribute("aria-current", "step");
+    element("code", "", card, call.name);
+    element("span", "", card, active ? current.event + " · line " + current.line : "call " + (call.step + 1));
+    childLists.set(call.id, element("ul", "", row));
+  }
+  if (!recent.length) element("p", "placeholder", details, "No function calls have been recorded yet.");
+  if (seen.length > recent.length) {
+    element("p", "placeholder", details, "Showing up to 40 recent and active calls.");
+  }
+  details.querySelector(".call-node.active")?.scrollIntoView({block:"nearest", inline:"nearest", container:"nearest"});
+}
 function makePlayback({trace, code, initial_view}) {
   const events = trace.events;
+  const calls = events.flatMap((event, step) => event.event === "call" ? [{
+    id:event.frame_id, caller:event.caller_id, name:event.stack[0], step,
+  }] : []);
   const board = element("section", "board playback", root);
   board.setAttribute("aria-label", "Python playback");
   const controls = element("div","controls",board);
@@ -227,7 +339,7 @@ function makePlayback({trace, code, initial_view}) {
   speed.addEventListener("change", () => { if (timer) {pause(); toggle();} });
   const viewWrap = element("label","",controls,"View");
   const view = element("select","",viewWrap);
-  for (const [value,label] of [["variables","Variables"],["array","Arrays"],["stack","Call stack"]]) {
+  for (const [value,label] of [["variables","Variables"],["array","Arrays"],["stack","Call stack"],["tree","Call tree"]]) {
     const option = element("option","",view,label);
     option.value = value;
   }
@@ -293,6 +405,7 @@ function makePlayback({trace, code, initial_view}) {
     details.replaceChildren();
     dataLabel.textContent = view.selectedOptions[0].textContent;
     const changed = new Set(item.changed);
+    if (view.value === "tree") renderCallTree(details, calls, step, item);
     if (view.value === "stack") {
       const stack = element("div","stack",details);
       for (const frame of [...item.stack].reverse()) element("code","",stack,frame);
@@ -341,7 +454,7 @@ window.addEventListener("message", event => {
   if (event.source !== window.parent || event.data?.type !== "streamlit:render") return;
   clearTimeout(readyRetry);
   const args = event.data.args;
-  const key = args.kind==="graph" ? JSON.stringify([args.focus,args.graph]) : args.run_id;
+  const key = args.kind==="graph" ? JSON.stringify([args.focus,args.graph,args.walkthrough]) : args.run_id;
   if (key === identity) return;
   identity=key;
   cleanup();

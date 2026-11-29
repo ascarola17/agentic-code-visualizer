@@ -125,6 +125,9 @@ function buildHTTPResponse() {}""")
         outgoing = neighborhood(data, "b.py", direction="Imports", depth=2)
         self.assertEqual({node["path"] for node in outgoing["nodes"]}, {"b.py", "c.py", "a.py"})
         self.assertIn(("a.py", "b.py"), outgoing["edges"])
+        both = neighborhood(data, "a.py", direction="Both", depth=2)
+        sibling = next(node for node in both["nodes"] if node["path"] == "d.py")
+        self.assertEqual((sibling["layer"], sibling["hops"]), (0, 2))
         self.assertTrue(neighborhood(data, "b.py", limit=2)["clipped"])
 
     def test_agent_validates_ids_and_initial_view(self):

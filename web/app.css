@@ -1,15 +1,15 @@
 <style>
 [data-testid="stMainBlockContainer"] {max-width: 1220px; padding-top: 2.8rem; padding-bottom: 4rem;}
-.cl-hero {padding: 1.3rem 1.7rem; margin-bottom: .65rem; border-radius: 15px; color: #f2f8f4;
-  background: #102923;
-  border: 1px solid #336e58;}
-.cl-hero h1 {color: #f2f8f4; font-size: clamp(1.9rem,5vw,2.75rem); letter-spacing: -.065em;
+.cl-hero {padding: 1.3rem 1.7rem; margin-bottom: .65rem; border-radius: 15px; color: #ffffff;
+  background: #17324d;
+  border: 1px solid #21445f;}
+.cl-hero h1 {color: #ffffff; font-size: clamp(1.9rem,5vw,2.75rem); letter-spacing: -.065em;
   line-height: 1.06; padding: 0; margin: .3rem 0 .5rem; font-weight: 730;}
-.cl-hero p {color: #d6e9de; font-size: 1rem; margin: 0; max-width: 42rem;}
-.cl-brand {font-size: .85rem; font-weight: 700; color: #a9dec8;}
-.cl-empty {padding: 1.65rem; border: 1px dashed #a8c8b9; border-radius: 14px; margin-top: .6rem;
-  background: #edf5f0; display: grid; gap: .25rem;}
-.cl-empty span {font-size: .92rem; color: #426357;}
-[data-testid="stMetric"] {background: #fff; border-color: #d5e5da;}
+.cl-hero p {color: #d8e4ea; font-size: 1rem; margin: 0; max-width: 42rem;}
+.cl-brand {font-size: .85rem; font-weight: 700; color: #f3c969;}
+.cl-empty {padding: 1.65rem; border: 1px dashed #a8bac7; border-radius: 14px; margin-top: .6rem;
+  background: #eff5fa; display: grid; gap: .25rem;}
+.cl-empty span {font-size: .92rem; color: #405b71;}
+[data-testid="stMetric"] {background: #fff; border-color: #ccdbe5;}
 @media (max-width: 640px) {.cl-hero {padding: 1.45rem;} [data-testid="stMainBlockContainer"] {padding-top: 2.3rem;}}
 </style>

@@ -4,11 +4,11 @@ CodeLens is a local workspace for exploring repository structure and studying sm
 
 ## Repositories
 
-Index a local directory or a public GitHub repository. Search indexed paths, declarations, and import names, or ask local Qwen to choose a starting file, a view, and related files. Switch between individual file imports and weighted folder connections. Hover or tab to a node to highlight its imports, or select it to refocus the graph. Change direction or depth to trace where a file imports code or where it is imported. Open **Symbols** to inspect declarations or **Source** to jump to a declaration or line.
+Index a local directory or a public GitHub repository. Search indexed paths, declarations, and import names, or ask local Qwen to choose a starting file, a view, and related files. Switch between individual file imports, weighted folder connections, and an animated **Walkthrough** that reveals one import hop at a time. Hover or tab to a node to highlight its imports, or select it to refocus the graph. Change direction or depth to trace where a file imports code or where it is imported. Open **Symbols** to inspect declarations or **Source** to jump to a declaration or line.
 
 ## Execution
 
-Pick a classroom example or enter trusted Python. Run it once and step, scrub, or play the captured trace at different speeds. The source highlight, changed variables, arrays, call frames, and console output follow the current step. Qwen can recommend an initial view. You can change it during playback.
+Pick a classroom example or enter trusted Python. Run it once and step, scrub, or play the captured trace at different speeds. The source highlight, changed variables, arrays, the live call stack, a call tree of recorded invocations, and console output follow the current step. Qwen can recommend an initial view. You can change it during playback.
 
 The execution subprocess runs with your account permissions. Use trusted snippets on a loopback-only instance. Repository indexing performs static analysis and never runs imported code.
 

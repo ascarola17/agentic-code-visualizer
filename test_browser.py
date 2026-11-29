@@ -191,6 +191,30 @@ class BrowserTests(unittest.TestCase):
         self.page.get_by_role("button", name="Open file graph for this folder").click()
         expect(graph.get_by_role("button", name="pkg/worker.py", exact=True)).to_have_attribute("aria-pressed", "true")
 
+    def test_dependency_walkthrough_plays_scrubs_and_restarts(self):
+        self.load_fixture()
+        self.page.get_by_role("textbox", name="Find files or ask about the code").fill("main.py")
+        self.page.get_by_role("button", name="Find files").click()
+        expect(self.page.get_by_role("radio", name="Symbols")).to_be_checked()
+        self.page.get_by_text("Dependencies", exact=True).click()
+        self.page.get_by_text("Walkthrough", exact=True).click()
+        graph = self.graph()
+        status = graph.locator(".walk-step")
+        expect(status).to_contain_text("1 of 3 files")
+        expect(graph.get_by_role("button", name="values.py")).to_be_hidden()
+        graph.get_by_role("button", name="Next").click()
+        expect(status).to_contain_text("Hop 1 of 2")
+        expect(graph.get_by_role("button", name="helpers.py")).to_be_visible()
+        expect(graph.locator(".walk-pulse")).to_have_count(1)
+        slider = graph.get_by_role("slider", name="Dependency hop")
+        slider.press("End")
+        expect(graph.get_by_role("button", name="values.py")).to_be_visible()
+        graph.get_by_role("button", name="Restart").click()
+        expect(status).to_contain_text("1 of 3 files")
+        graph.get_by_role("button", name="Play").click()
+        expect(status).to_contain_text("Hop 2 of 2", timeout=8000)
+        expect(graph.get_by_role("button", name="Play")).to_be_visible()
+
     def test_qwen_route_and_fallback(self):
         self.load_fixture()
         expect(self.graph().locator(".node.focus")).to_have_attribute("aria-label", "helpers.py")
@@ -232,6 +256,22 @@ class BrowserTests(unittest.TestCase):
         self.page.get_by_role("button", name="Run trace").click()
         expect(self.page.get_by_text("SyntaxError:", exact=False)).to_be_visible()
         expect(self.page.get_by_text("No execution events were captured.", exact=True)).to_be_visible()
+
+    def test_recursive_call_tree_follows_the_recorded_trace(self):
+        self.page.get_by_role("link", name="Execution").click()
+        self.page.get_by_role("combobox", name="Classroom example").click()
+        self.page.get_by_role("option", name="Recursive factorial").click()
+        self.page.get_by_role("button", name="Run trace").click()
+        playback = self.playback()
+        playback.get_by_role("combobox", name="View").select_option("tree")
+        expect(playback.locator(".call-node.active")).to_contain_text("<module>")
+        slider = playback.get_by_role("slider", name="Execution step")
+        slider.press("End")
+        expect(playback.locator(".call-tree .call-node")).to_have_count(5)
+        expect(playback.locator(".call-tree > li > ul > li > .call-node")).to_contain_text("factorial")
+        expect(playback.locator(".terminal")).to_contain_text("24")
+        slider.press("Home")
+        expect(playback.locator(".call-tree .call-node")).to_have_count(1)
 
     def test_repository_replacement_and_mobile(self):
         self.page.set_viewport_size({"width":390, "height":844})

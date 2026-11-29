@@ -127,10 +127,11 @@ item = all_paths[selection]
 if view == "Dependencies":
     a, b, c = st.columns([2, 1, 2], vertical_alignment="bottom")
     direction = a.selectbox("Direction", ["Both", "Imports", "Imported by"])
-    depth = b.selectbox("Depth", [1, 2, 3])
     level_key = f"graph_level:{repo_id}"
-    level = c.radio("Graph level", ["Files", "Folders"], key=level_key, horizontal=True)
+    level = c.radio("Graph level", ["Files", "Folders", "Walkthrough"], key=level_key, horizontal=True)
     grouped = level == "Folders"
+    walkthrough = level == "Walkthrough"
+    depth = b.selectbox("Depth", [1, 2, 3], index=1 if walkthrough else 0, key=f"graph_depth:{repo_id}:{level}")
     if grouped:
         if "folder_index" not in data:
             data["folder_index"] = folder_index(data)
@@ -144,11 +145,15 @@ if view == "Dependencies":
     else:
         focus = selection
         graph = neighborhood(data, focus, direction=direction, depth=depth)
-        st.caption("Arrows point to imported files. Select a file to refocus.")
+        if walkthrough:
+            st.caption("Play to reveal one import hop at a time from the focused file.")
+        else:
+            st.caption("Arrows point to imported files. Select a file to refocus.")
     if graph["clipped"]:
         st.caption("Graph reached its 45-node or 220-connection limit. Change direction or focus to see more.")
     graph_key = f'dependency_canvas:{repo_id}:{st.session_state["focus_revision"]}:{level}:{focus}'
-    event = canvas(kind="graph", graph=graph, focus=focus, grouped=grouped, key=graph_key, default=None)
+    event = canvas(kind="graph", graph=graph, focus=focus, grouped=grouped,
+                   walkthrough=walkthrough, key=graph_key, default=None)
     if isinstance(event, dict) and event.get("origin") == focus and event.get("id") != st.session_state.get("graph_event"):
         target = event.get("path")
         st.session_state["graph_event"] = event.get("id")

@@ -14,6 +14,8 @@ An arrow `A → B` means CodeLens resolved an import declared in A to local sour
 
 Choose **Folders** to group files by their immediate parent directory. Each arrow counts resolved file-to-file edges crossing between those folders, and thicker arrows indicate more edges. Select a folder to refocus, then use **Open file graph for this folder** to inspect individual imports. Folder-mode depth counts folder hops.
 
+Choose **Walkthrough** to start at the focused file and reveal its indexed neighborhood one hop at a time. Use Play, Back, Next, or the hop slider. Direction and depth still apply, and selecting a revealed file begins a new walkthrough from there.
+
 ## Limits
 
 - Indexing covers up to 30,000 supported files and 128 MB of scanned source, with a 512 KB per-file cap. A browser session keeps its index in memory until it is replaced or the session expires. Source windows show up to 120 lines or 20,000 characters at a time. The index is a snapshot. Reindex a changed checkout.

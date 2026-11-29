@@ -108,7 +108,9 @@ def trace(code):
             "removed": [key for key in previous if key not in variables],
             "output_offset": output.tell(), "frame_id": identity,
         }
-        if event == "exception":
+        if event == "call":
+            item["caller_id"] = frame_ids.get(frame.f_back)
+        elif event == "exception":
             item["detail"] = arg[0].__name__
         elif event == "return":
             item["detail"] = snapshot(arg)

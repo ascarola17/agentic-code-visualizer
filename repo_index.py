@@ -303,10 +303,12 @@ def neighborhood(data, focus, *, depth=1, direction="Both", limit=45):
     if focus not in data["by_path"]:
         raise ValueError("Unknown graph focus.")
     nodes = {focus: 0}
-    queue = deque([(focus, 0)])
+    distance = {focus: 0}
+    queue = deque([focus])
     clipped = False
     while queue:
-        path, hops = queue.popleft()
+        path = queue.popleft()
+        hops = distance[path]
         level = nodes[path]
         if hops >= depth:
             continue
@@ -318,7 +320,8 @@ def neighborhood(data, focus, *, depth=1, direction="Both", limit=45):
                     clipped = True
                     break
                 nodes[neighbor] = level + (1 if key == "outgoing" else -1)
-                queue.append((neighbor, hops + 1))
+                distance[neighbor] = hops + 1
+                queue.append(neighbor)
     edges = [(path, target) for path in nodes for target in data["outgoing"].get(path, ())
              if target in nodes]
     if direction != "Both":
@@ -326,5 +329,5 @@ def neighborhood(data, focus, *, depth=1, direction="Both", limit=45):
         edges = [(a, b) for a, b in edges if allowed(nodes[a]) and allowed(nodes[b])]
     edge_cap = 220
     edges.sort(key=lambda pair: (focus not in pair, abs(nodes[pair[0]]) + abs(nodes[pair[1]]), pair))
-    return {"nodes": [{"path": path, "layer": layer} for path, layer in nodes.items()],
+    return {"nodes": [{"path": path, "layer": layer, "hops": distance[path]} for path, layer in nodes.items()],
             "edges": edges[:edge_cap], "clipped": clipped or len(edges) > edge_cap}
