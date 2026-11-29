@@ -33,10 +33,11 @@ function makeGraph({graph, focus, grouped}) {
   const connections = grouped ? "connection" : "import";
   const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
   element("span", "", toolbar, plural(graph.nodes.length, unit) + " · " + plural(graph.edges.length, connections));
-  button(toolbar, "−", () => zoom(.8), "Zoom out").setAttribute("aria-label", "Zoom out");
-  button(toolbar, "+", () => zoom(1.25), "Zoom in").setAttribute("aria-label", "Zoom in");
-  button(toolbar, "Fit all", () => fit(true));
-  button(toolbar, "Reset view", () => fit());
+  const actions = element("div", "graph-actions", toolbar);
+  button(actions, "−", () => zoom(.8), "Zoom out").setAttribute("aria-label", "Zoom out");
+  button(actions, "+", () => zoom(1.25), "Zoom in").setAttribute("aria-label", "Zoom in");
+  button(actions, "Fit all", () => fit(true));
+  button(actions, "Reset view", () => fit());
   const scene = svg("svg", {class: "graph", role: "group", "aria-label": "Interactive dependency graph"}, board);
   const footer = element("div", "graph-info", board);
   const status = element("span", "graph-status", footer);
@@ -57,8 +58,22 @@ function makeGraph({graph, focus, grouped}) {
   }
   const local = new Map();
   const boxWidth = 188, boxHeight = 51, column = 239, row = 68;
-  for (const [layer, nodes] of layers) {
-    nodes.forEach((node, index) => local.set(node.path, [layer * column, (index - (nodes.length-1)/2) * row]));
+  const place = (nodes, lane) => nodes.forEach((node, index) =>
+    local.set(node.path, [lane * column, (index - (nodes.length-1)/2) * row]));
+  place(layers.get(0), 0);
+  for (const side of [-1, 1]) {
+    let lane = side;
+    const distances = [...layers.keys()].filter(layer => Math.sign(layer) === side)
+      .sort((a, b) => Math.abs(a) - Math.abs(b));
+    for (const distance of distances) {
+      const nodes = layers.get(distance);
+      const columns = grouped ? Math.ceil(nodes.length / 6) : 1;
+      const rows = Math.ceil(nodes.length / columns);
+      for (let start = 0; start < nodes.length; start += rows) {
+        place(nodes.slice(start, start + rows), lane);
+        lane += side;
+      }
+    }
   }
   const links = [], nodeElements = new Map();
   let hovered = null, keyboard = null;
@@ -81,7 +96,7 @@ function makeGraph({graph, focus, grouped}) {
     for (const [path, node] of nodeElements) node.classList.toggle("dim", Boolean(active && !related.has(path)));
     const label = active === "." && grouped ? "Repository root" : active;
     status.textContent = active ? label + " · " + incoming + " incoming · " + outgoing + " outgoing shown" :
-      "Hover or focus a node to inspect its connections.";
+      "Hover or tab to inspect a node. Drag to pan.";
   }
   for (const [source, target, count = 1] of graph.edges) {
     const [x1, y1] = local.get(source), [x2, y2] = local.get(target);
@@ -101,11 +116,12 @@ function makeGraph({graph, focus, grouped}) {
   }
   for (const {path, label, subtitle} of graph.nodes) {
     const [nodeX,nodeY] = local.get(path);
+    const accessibleName = grouped && path === "." ? "Repository root" : path;
     const node = svg("g", {class: path===focus ? "node focus" : "node", tabindex:0, role:"button",
-      "aria-label":path, "aria-pressed":String(path===focus),
+      "aria-label":accessibleName, "aria-pressed":String(path===focus),
       transform:"translate("+nodeX+" "+nodeY+")"}, viewport);
     nodeElements.set(path, node);
-    svg("title", {}, node, path === "." && grouped ? "Repository root" : path);
+    svg("title", {}, node, accessibleName);
     svg("rect", {x:-boxWidth/2,y:-boxHeight/2,width:boxWidth,height:boxHeight,rx:8}, node);
     const parts = path.split("/");
     const name = parts.pop();
@@ -147,6 +163,12 @@ function makeGraph({graph, focus, grouped}) {
     scale = Math.max(.025, Math.min(1.04, scaleX, showAll ? scaleY : 1.04));
     x = width/2-(right+left)/2*scale;
     y = height/2-(showAll ? (bottom+top)/2*scale : 0);
+    if (!showAll && width < 520 && scale < .88) {
+      const [focusX, focusY] = local.get(focus);
+      scale = .88;
+      x = width/2-focusX*scale;
+      y = height/2-focusY*scale;
+    }
     draw();
   }
   function zoom(factor, px=scene.clientWidth/2, py=scene.clientHeight/2) {

@@ -1,12 +1,12 @@
 <style>
 [data-testid="stMainBlockContainer"] {max-width: 1220px; padding-top: 2.8rem; padding-bottom: 4rem;}
-.cl-hero {padding: 1.65rem 2.1rem; margin-bottom: 1rem; border-radius: 22px; color: #f2f8f4;
-  background: radial-gradient(ellipse at 94% 4%, #277860 0%, transparent 49%), linear-gradient(112deg,#102a23,#163c31);
-  box-shadow: 0 11px 30px #143e2824; border: 1px solid #336e58;}
-.cl-hero h1 {color: #f2f8f4; font-size: clamp(2.1rem,5vw,3.45rem); letter-spacing: -.065em;
-  line-height: 1.06; padding: 0; margin: .5rem 0 .64rem; font-weight: 730;}
+.cl-hero {padding: 1.3rem 1.7rem; margin-bottom: .65rem; border-radius: 15px; color: #f2f8f4;
+  background: #102923;
+  border: 1px solid #336e58;}
+.cl-hero h1 {color: #f2f8f4; font-size: clamp(1.9rem,5vw,2.75rem); letter-spacing: -.065em;
+  line-height: 1.06; padding: 0; margin: .3rem 0 .5rem; font-weight: 730;}
 .cl-hero p {color: #d6e9de; font-size: 1rem; margin: 0; max-width: 42rem;}
-.cl-kicker {font: 700 .7rem/1.4 ui-monospace,Consolas,monospace; letter-spacing: .14em; color: #a9dec8;}
+.cl-brand {font-size: .85rem; font-weight: 700; color: #a9dec8;}
 .cl-empty {padding: 1.65rem; border: 1px dashed #a8c8b9; border-radius: 14px; margin-top: .6rem;
   background: #edf5f0; display: grid; gap: .25rem;}
 .cl-empty span {font-size: .92rem; color: #426357;}

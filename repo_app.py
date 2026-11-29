@@ -11,7 +11,7 @@ from repo_index import JS, folder_for, folder_index, folder_neighborhood, neighb
 from repo_source import load_repository
 from ui import canvas, decision_status, header
 
-header("REPOSITORY WORKSPACE", "Explore a codebase", "Find your way from a question to the files, symbols, and imports behind it.")
+header("Explore a codebase", "Find your way from a question to the files, symbols, and imports behind it.")
 
 with st.form("repository", border=False):
     source, location, submit = st.columns([1.2, 3, 1.1], vertical_alignment="bottom")

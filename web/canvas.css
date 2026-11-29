@@ -16,6 +16,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,.node:focus-visibl
 .graphbar {border-bottom:1px solid var(--border);}
 .graphbar strong {margin-right:auto;}
 .graphbar span {color:var(--quiet); font-size:.86rem;}
+.graph-actions {display:flex; gap:.45rem; flex-wrap:wrap;}
 .graph {display:block; width:100%; height:390px; touch-action:none; cursor:grab;
   background-color:#f6faf7; background-image:radial-gradient(#bdd4c7 1px,transparent 1px); background-size:18px 18px;}
 .graph.panning {cursor:grabbing;}
@@ -76,5 +77,6 @@ summary {color:#244c3c; cursor:pointer; font-size:.85rem; padding:.26rem 0;}
   background:#f0f6f2; color:#244737; font:.83rem/1.45 var(--mono);}
 .output-heading {border-top:1px solid var(--border);}
 @media(max-width:640px) {.inspector{grid-template-columns:minmax(0,1fr);} .code,.details{height:195px;}
-  .controls label:first-of-type{margin-left:0;} .graphbar span{font-size:.74rem;}}
+  .controls label:first-of-type{margin-left:0;} .graphbar span{font-size:.74rem;}
+  .graph-actions{flex-basis:100%;}}
 @media(prefers-reduced-motion:reduce) {* {animation:none!important; scroll-behavior:auto!important;}}

@@ -7,7 +7,7 @@ from agent import choose_trace
 from execution import EXAMPLES, run
 from ui import canvas, decision_status, header
 
-header("EXECUTION WORKSPACE", "Step through Python", "Watch a snippet run line by line, with live variable changes, call frames, and output.")
+header("Step through Python", "Watch a snippet run line by line, with live variable changes, call frames, and output.")
 st.caption("Run trusted classroom code only. The trace subprocess uses your local account permissions.")
 
 editor, controls = st.columns([3, 1], vertical_alignment="top")
