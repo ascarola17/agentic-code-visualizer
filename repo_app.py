@@ -2,6 +2,7 @@
 import tempfile,subprocess,re
 from pathlib import Path
 from repo_index import index,search
+from repo_agent import explore
 
 st.title("CodeLens â€” Repository Explorer")
 st.caption("Static analysis only. Imported repositories are never executed.")
@@ -44,4 +45,5 @@ if "repo" in st.session_state:
         st.subheader("Imports"); st.write(f["imports"])
     st.subheader("Indexed files")
     st.dataframe([{"path":f["path"],"lines":f["lines"],"symbols":len(f["symbols"])} for f in data["files"]])
+
 
