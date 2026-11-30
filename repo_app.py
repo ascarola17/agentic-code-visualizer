@@ -1,5 +1,8 @@
 """Repository workspace."""
-from collections import Counter
+import ast
+import re
+import zlib
+from collections import Counter, defaultdict
 from contextlib import nullcontext
 from pathlib import PurePosixPath
 from uuid import uuid4
@@ -10,6 +13,75 @@ from repo_agent import explore
 from repo_index import JS, folder_for, folder_index, folder_neighborhood, neighborhood, search, source_window
 from repo_source import load_repository
 from ui import canvas, decision_status, header
+
+
+JS_NAMED_IMPORT = re.compile(r"""import\s*(?:type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']""")
+
+
+def imported_names(item):
+    """Map each imported module's last name to the names this file takes from it."""
+    used = defaultdict(set)
+    source = zlib.decompress(item["source_data"]).decode("utf-8-sig", errors="replace")
+    if item["language"] != "Python":
+        for names, module in JS_NAMED_IMPORT.findall(source):
+            used[PurePosixPath(module).stem].update(name.split(" as ")[0].strip() for name in names.split(","))
+        return used
+    try:
+        tree = ast.parse(source)
+    except (SyntaxError, RecursionError, ValueError):
+        return used
+    aliases = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module:
+            used[node.module.rpartition(".")[2]].update(alias.name for alias in node.names)
+        elif isinstance(node, ast.Import):
+            aliases.update({alias.asname or alias.name: alias.name.rpartition(".")[2]
+                            for alias in node.names if alias.asname or "." not in alias.name})
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in aliases:
+            used[aliases[node.value.id]].add(node.attr)
+    return used
+
+
+def ranked_symbols(data, path):
+    """List a file's public declarations, putting those other indexed files import by name first."""
+    ranked = data.setdefault("ranked_symbols", {})
+    if path not in ranked:
+        parsed = data.setdefault("imported_names", {})
+        module = PurePosixPath(path)
+        stem = module.parent.name if module.stem in {"__init__", "index"} else module.stem
+        uses = Counter()
+        for importer in data["incoming"].get(path, ())[:80]:
+            if importer not in parsed:
+                parsed[importer] = imported_names(data["by_path"][importer])
+            uses.update(parsed[importer].get(stem, ()))
+        public = {}
+        for symbol in data["by_path"][path]["symbols"]:
+            if not symbol["name"].startswith("_"):
+                public.setdefault(symbol["name"], symbol)
+        ranked[path] = sorted(({**symbol, "uses": uses[symbol["name"]]} for symbol in public.values()),
+                              key=lambda symbol: (-symbol["uses"], symbol["line"]))
+    return ranked[path]
+
+
+def describe_nodes(data, graph, focus, cards):
+    """Add the details node cards show, using what the index already holds."""
+    for node in graph["nodes"]:
+        item = data["by_path"][node["path"]]
+        node.update(language=item["language"], lines=item["lines"], declarations=len(item["symbols"]))
+        if cards != "rich":
+            continue
+        ranked = ranked_symbols(data, node["path"])
+        node["names"] = [symbol["name"] for symbol in ranked[:2]]
+        if node["path"] == focus:
+            # The preview opens at the declaration other files import most, else at the first one.
+            first = (ranked[0]["line"] if ranked and ranked[0]["uses"] else
+                     item["symbols"][0]["line"] if item["symbols"] else 1)
+            excerpt = source_window(item, first, line_count=7, char_limit=900)[0] if item["lines"] else ""
+            node.update(preview={"first": first, "lines": [line[:120] for line in excerpt.split("\n")] if excerpt else []},
+                        imports=len(data["outgoing"].get(focus, ())),
+                        imported_by=len(data["incoming"].get(focus, ())))
+
 
 header("Explore a codebase", "Find your way from a question to the files, symbols, and imports behind it.")
 
@@ -151,12 +223,24 @@ if view == "Dependencies":
             st.caption("Arrows point to imported files. Select a file to refocus.")
     if graph["clipped"]:
         st.caption("Graph reached its 45-node or 220-connection limit. Change direction or focus to see more.")
+    # Crowded graphs fall back to name-only cards. Walkthroughs and folders show a name and place.
+    cards = "compact" if len(graph["nodes"]) > 12 else "simple" if grouped or walkthrough else "rich"
+    if not grouped:
+        describe_nodes(data, graph, focus, cards)
     graph_key = f'dependency_canvas:{repo_id}:{st.session_state["focus_revision"]}:{level}:{focus}'
-    event = canvas(kind="graph", graph=graph, focus=focus, grouped=grouped,
+    event = canvas(kind="graph", graph=graph, focus=focus, grouped=grouped, cards=cards,
                    walkthrough=walkthrough, key=graph_key, default=None)
     if isinstance(event, dict) and event.get("origin") == focus and event.get("id") != st.session_state.get("graph_event"):
         target = event.get("path")
         st.session_state["graph_event"] = event.get("id")
+        if event.get("view") in views:
+            line = event.get("line")
+            if event["view"] == "Source" and type(line) is int and 1 <= line <= item["lines"]:
+                # Open the source where the focus card's preview starts.
+                st.session_state[f"source_start:{repo_id}:{selection}"] = line
+            st.session_state["preferred_view"] = event["view"]
+            st.session_state["route_revision"] += 1
+            st.rerun()
         if isinstance(target, str) and target != focus and any(node["path"] == target for node in graph["nodes"]):
             st.session_state["focus"] = by_node[target] if grouped else target
             st.session_state["focus_revision"] += 1
