@@ -9,9 +9,20 @@ gatherUsageStats = false
 toolbarMode = "minimal"
 
 [theme]
-base = "light"
-primaryColor = "#176b71"
-backgroundColor = "#f4f8fb"
-secondaryBackgroundColor = "#e7eff6"
-textColor = "#12202f"
-font = "sans serif"
+base = "dark"
+primaryColor = "#3D943D"
+backgroundColor = "#040405"
+secondaryBackgroundColor = "#141416"
+textColor = "#FFFFFF"
+linkColor = "#79F181"
+borderColor = "#2B2B2E"
+codeBackgroundColor = "#0B0B0D"
+greenColor = "#79F181"
+yellowColor = "#F3C969"
+dataframeHeaderBackgroundColor = "#141416"
+font = "Urbanist, sans-serif"
+codeFont = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+baseFontWeight = 400
+headingFontWeights = [300, 300, 400, 400, 500, 500]
+baseRadius = "0.9rem"
+buttonRadius = "0.8rem"
