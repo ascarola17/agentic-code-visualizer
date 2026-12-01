@@ -45,17 +45,22 @@
 .cl-hero p {color: var(--cl-muted); font-size: 1rem; font-weight: 300; margin: 0; max-width: 46rem;}
 .cl-brand {font: 600 .82rem var(--cl-mono); color: var(--cl-accent); letter-spacing: .02em;}
 
+/* Repository name and counts */
+.cl-repo {display: flex; flex-direction: column; gap: .45rem; margin: .5rem 0 .2rem;}
+.cl-repo h2 {margin: 0; padding: 0; font-size: 1.9rem; font-weight: 300; letter-spacing: -.01em; line-height: 1.15;
+  color: var(--cl-text); overflow-wrap: anywhere;}
+.cl-repo p {display: flex; flex-wrap: wrap; gap: .3rem 1.15rem; margin: 0; font-size: .9rem; font-weight: 300;
+  color: var(--cl-muted);}
+.cl-repo b {color: var(--cl-text); font-weight: 500;}
+
 /* Glass surfaces */
-.cl-empty, [data-testid="stMetric"], [data-testid="stExpander"] > details {
+.cl-empty, [data-testid="stExpander"] > details {
   border: 1px solid var(--cl-line); border-radius: 20px; background: var(--cl-glass);
   box-shadow: var(--cl-glass-shadow); backdrop-filter: blur(18px) saturate(160%);
   -webkit-backdrop-filter: blur(18px) saturate(160%);}
 .cl-empty {padding: 1.5rem 1.65rem; margin-top: .6rem; display: grid; gap: .3rem; border-radius: 24px;}
 .cl-empty strong {font-weight: 500; font-size: 1.05rem;}
 .cl-empty span {font-size: .95rem; font-weight: 300; color: var(--cl-muted);}
-[data-testid="stMetric"] {padding: .9rem 1.1rem;}
-[data-testid="stMetricLabel"] p {font-weight: 300; color: var(--cl-muted);}
-[data-testid="stMetricValue"] {font-weight: 300;}
 [data-testid="stExpander"] > details {border-radius: 14px; overflow: hidden;}
 [data-testid="stExpander"] summary {min-height: 46px;}
 [data-testid="stExpander"] summary:hover {color: var(--cl-accent);}

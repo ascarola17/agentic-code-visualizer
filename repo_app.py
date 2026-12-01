@@ -12,7 +12,7 @@ import streamlit as st
 from repo_agent import explore
 from repo_index import JS, folder_for, folder_index, folder_neighborhood, neighborhood, search, source_window
 from repo_source import load_repository
-from ui import canvas, decision_status, header
+from ui import canvas, decision_status, header, repository_summary
 
 
 JS_NAMED_IMPORT = re.compile(r"""import\s*(?:type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']""")
@@ -156,13 +156,12 @@ if "repository_data" not in st.session_state:
     st.stop()
 
 repo_id, name, data = st.session_state["repository_data"]
-st.subheader(name)
-counts = Counter(item["language"] for item in data["files"])
-a, b, c, d = st.columns(4)
-a.metric("Source files", f'{len(data["files"]):,}', border=True)
-b.metric("Local imports", f'{len(data["edges"]):,}', border=True)
-c.metric("Declarations", f'{sum(len(item["symbols"]) for item in data["files"]):,}', border=True)
-d.metric("Languages", f"{len(counts):,}", border=True)
+repository_summary(name, [
+    (len(data["files"]), "source file", "source files"),
+    (len(data["edges"]), "local import", "local imports"),
+    (sum(len(item["symbols"]) for item in data["files"]), "declaration", "declarations"),
+    (len({item["language"] for item in data["files"]}), "language", "languages"),
+])
 if data["truncated"]:
     st.warning("The index reached its file or byte budget. Search and graphs cover the indexed portion.")
 if data["skipped"]:
