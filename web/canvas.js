@@ -40,6 +40,9 @@ const TAG_ROOM = 186, TAG_GAP = 5;
 const tagWidth = name => Math.min(TAG_ROOM, name.length * 6.9 + 18);
 const tagRows = names => !names?.length ? 0 :
   names.length > 1 && tagWidth(names[0]) + TAG_GAP + tagWidth(names[1]) > TAG_ROOM ? 2 : 1;
+// A file's own description takes one or two lines, judged by its length against the card width.
+const ABOUT_LINE = 16;
+const aboutRows = (text, perLine) => !text ? 0 : text.length > perLine ? 2 : 1;
 
 // Layered left-to-right layout: every import points from one column to a column further right.
 // Returns each node's box and a function that draws the link between two nodes.
@@ -256,9 +259,10 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple"})
     if (kind === "compact") return isFocus ? [216, 46] : [196, 40];
     if (kind === "simple") return isFocus ? [236, 112] : [210, 72];
     const lines = node.preview?.lines.length || 0;
-    if (isFocus) return [326, 204 + (lines ? 30 + lines * PREVIEW_LINE : 0)];
+    const about = aboutRows(node.about, isFocus ? 44 : 28);
+    if (isFocus) return [326, 204 + (lines ? 30 + lines * PREVIEW_LINE : 0) + (about ? 10 + about * ABOUT_LINE : 0)];
     const rows = tagRows(node.names);
-    return [230, 133 + (rows ? 9 + rows * 23 + (rows - 1) * TAG_GAP : 0)];
+    return [230, 133 + (rows ? 9 + rows * 23 + (rows - 1) * TAG_GAP : 0) + (about ? 9 + about * ABOUT_LINE : 0)];
   };
 
   const {boxes, route, top, bottom, left, right} = layoutGraph(graph, focus, sizeOf, metrics);
@@ -310,6 +314,12 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple"})
     element("span", "", line, label);
     element("span", mono ? "mono" : "", line, value);
   };
+  const describe = (parent, text, perLine) => {
+    if (!text) return;
+    const about = element("p", "about", parent, text);
+    about.title = text;
+    about.style.setProperty("--rows", aboutRows(text, perLine));
+  };
   const follow = (fields) => send("streamlit:setComponentValue", {value: {...fields, origin: focus,
     id: Date.now().toString() + Math.random().toString()}, dataType: "json"});
   for (const node of graph.nodes) {
@@ -347,6 +357,7 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple"})
     } else if (isFocus) {
       element("span", "name", control, name);
       element("span", "badge", control, "Focus file");
+      describe(face, node.about, 44);
       if (node.preview?.lines.length) {
         const preview = element("div", "preview", face);
         preview.setAttribute("aria-hidden", "true");
@@ -375,6 +386,7 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple"})
       element("i", "dot", head);
       element("span", "name", head, name);
       if (dirname(path)) element("span", "where", head, dirname(path));
+      describe(face, node.about, 28);
       element("hr", "", face);
       const facts = element("div", "rows", face);
       row(facts, "Language", node.language);

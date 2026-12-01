@@ -21,14 +21,18 @@ def repository_summary(name, stats):
     st.html(f'<div class="cl-repo"><h2>{escape(name)}</h2><p>{counts}</p></div>')
 
 
-def route_panel(decision, matches, focus, shown=10):
-    """Show how a question was routed: who chose, the ordered files, the view, and the search matches."""
+def route_panel(decision, matches, focus, shown=10, about=lambda path: ""):
+    """Show how a question was routed: who chose, the ordered files, the view, and the search matches.
+
+    `about` returns the description a file's author wrote for it, or nothing.
+    """
     answered = decision["source"] == "model"
 
     def rows(paths):
         current, plain = '<li class="cl-current">', "<li>"
         return "".join(
-            f"{current if path == focus else plain}<span>{number}</span><code>{escape(path)}</code>"
+            f"{current if path == focus else plain}<span>{number}</span><div><code>{escape(path)}</code>"
+            f'{f"<small>{escape(about(path))}</small>" if about(path) else ""}</div>'
             f'{"<em>Focus</em>" if path == focus else ""}</li>' for number, path in enumerate(paths, 1))
 
     note = f'{escape(decision["model"])} · {decision["seconds"]:.2f} s' if answered else "Weighted lexical search"
@@ -46,18 +50,20 @@ def route_panel(decision, matches, focus, shown=10):
     st.html(f'<aside class="cl-route" aria-label="Question route">{"".join(parts)}</aside>')
 
 
-def file_heading(path, note):
-    """Return the title bar shared by the Source and Symbols panels."""
+def file_heading(path, note, about=""):
+    """Return the title bar shared by the Source and Symbols panels, with the file's own description if any."""
     name = path.rpartition("/")[2]
-    return f'<header class="cl-file-head"><code>{escape(name)}</code><span>{escape(note)}</span></header>'
+    description = f"<p>{escape(about)}</p>" if about else ""
+    return (f'<header class="cl-file-head"><code>{escape(name)}</code><span>{escape(note)}</span>'
+            f"{description}</header>")
 
 
-def source_panel(path, note, excerpt, first, marked=False):
+def source_panel(path, note, excerpt, first, marked=False, about=""):
     """Show numbered source lines, optionally marking the first as the declaration jumped to."""
     lines = "".join(
         f'<div class="cl-line{" cl-mark" if marked and number == first else ""}"><span>{number}</span>'
         f"<code>{escape(text) or ' '}</code></div>" for number, text in enumerate(excerpt.split("\n"), first))
-    st.html(f'<section class="cl-file">{file_heading(path, note)}<div class="cl-code" tabindex="0" role="region" '
+    st.html(f'<section class="cl-file">{file_heading(path, note, about)}<div class="cl-code" tabindex="0" role="region" '
             f'aria-label="Source of {escape(path, quote=True)}">{lines}</div></section>')
 
 

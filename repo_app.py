@@ -26,6 +26,44 @@ def source_text(item):
     return zlib.decompress(item["source_data"]).decode("utf-8-sig", errors="replace")
 
 
+# Leading comments that configure tools or state a licence say nothing about what a file is for.
+COMMENT_NOISE = re.compile(r"eslint|prettier|istanbul|jshint|@ts-|@flow|@jsx|@license|copyright|\(c\)|©|licen[sc]e|spdx|"
+                           r"use strict", re.IGNORECASE)
+
+
+def leading_comment(source):
+    """Return the text of the comment a JavaScript or TypeScript file opens with."""
+    rest = source.lstrip("\ufeff")
+    if rest.startswith("#!"):
+        rest = rest.partition("\n")[2]
+    rest = rest.lstrip()
+    if rest.startswith("/*"):
+        lines = [line.strip().lstrip("*").strip() for line in rest[2:rest.find("*/", 2)].splitlines()] if "*/" in rest else []
+    else:
+        lines = []
+        for line in rest.splitlines():
+            if not line.lstrip().startswith("//"):
+                break
+            lines.append(line.strip().lstrip("/").strip())
+    return "\n".join(line for line in lines if line and not COMMENT_NOISE.search(line))
+
+
+def describe_file(data, path):
+    """Return the first line a file's author wrote about it, or nothing. It is never generated."""
+    known = data.setdefault("descriptions", {})
+    if path not in known:
+        item, text = data["by_path"][path], ""
+        if item["language"] == "Python":
+            try:
+                text = ast.get_docstring(ast.parse(source_text(item))) or ""
+            except (SyntaxError, RecursionError, ValueError):
+                text = ""
+        elif item["language"] == "JavaScript / TypeScript":
+            text = leading_comment(source_text(item))
+        known[path] = next((line.strip() for line in text.splitlines() if line.strip()), "")[:160]
+    return known[path]
+
+
 def imported_names(item):
     """Map each imported module's last name to the names this file takes from it."""
     used = defaultdict(set)
@@ -107,6 +145,7 @@ def describe_nodes(data, graph, focus, cards):
             continue
         ranked = ranked_symbols(data, node["path"])
         node["names"] = [symbol["name"] for symbol in ranked[:2]]
+        node["about"] = describe_file(data, node["path"])
         if node["path"] == focus:
             # The preview opens at the top-ranked declaration, else at the first one of any kind.
             first = ranked[0]["line"] if ranked else item["symbols"][0]["line"] if item["symbols"] else 1
@@ -293,7 +332,8 @@ with main:
             total = len(item["symbols"])
             with st.container(key="symbols_panel"):
                 st.html(file_heading(selection, f'{item["language"]} · {place} · {total:,} '
-                                                f'{"declaration" if total == 1 else "declarations"}'))
+                                                f'{"declaration" if total == 1 else "declarations"}',
+                                     describe_file(data, selection)))
                 st.dataframe(item["symbols"], hide_index=True, width="stretch", column_order=["line", "name", "kind"])
         else:
             st.info("No declarations were recorded for this file.")
@@ -318,7 +358,7 @@ with main:
                           (" · character limit reached" if clipped else ""))
             # The first line is marked when it starts a declaration, as after a jump.
             source_panel(selection, f'{item["language"]} · {place}', excerpt, first,
-                         marked=first in symbols.values())
+                         marked=first in symbols.values(), about=describe_file(data, selection))
         else:
             st.info("This file is empty.")
 
@@ -326,4 +366,5 @@ if routed:
     with panel:
         if plan.get("reason"):
             st.warning(f'{plan["reason"]} Using weighted lexical search.')
-        route_panel(plan, [match["path"] for match in matches], selection)
+        route_panel(plan, [match["path"] for match in matches], selection,
+                    about=lambda path: describe_file(data, path))
