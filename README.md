@@ -8,9 +8,13 @@ Index a local directory or a public GitHub repository. Search indexed paths, dec
 
 ## What the agent decides
 
-When you click **Ask Qwen**, weighted search supplies up to ten candidates. In one request, Qwen sees their paths, symbols, and imports and chooses a starting file and view. CodeLens validates the choice and opens it. If Ollama is unavailable or the response is invalid, the app uses weighted search and a deterministic view rule.
+When you click **Ask Qwen**, weighted search supplies up to ten candidates. Qwen can finish immediately or request a narrower index search or a short source excerpt from a candidate. CodeLens validates each action, allows at most three model turns (two tool actions), and opens the validated file and view. If Ollama is unavailable, the decision is invalid, or the agent runs out of steps, the app uses the original weighted search and a deterministic view rule.
 
-CodeLens uses the small `qwen3.5:4b` model because it has a focused ranking task and runs on the same machine as the repository. It can work offline after setup. On 20 labeled questions across four repositories, Qwen put the correct file first 15 times, compared with 11 for weighted search. Weighted search was faster and matched the preferred view more often. [See the benchmark and its limitations](RESULTS.md#repository-navigation).
+CodeLens uses the small `qwen3.5:4b` model because it has a focused ranking task and runs on the same machine as the repository. It can work offline after setup. In the original single-call benchmark, on 20 labeled questions across four repositories, Qwen put the correct file first 15 times, compared with 11 for weighted search. Weighted search was faster and matched the preferred view more often. [See the original benchmark](RESULTS.md#repository-navigation). The bounded loop picked the correct first file in 14 of 20 on the same cases and was slower than the original single call. [See the loop results](RESULTS.md#bounded-agent-loop-follow-up).
+
+### Replay a file’s navigation
+
+After **Find files** or **Ask Qwen**, select any indexed file and switch its view to **Replay**. Play or scrub through the file’s search rank, shortlist evidence, any recorded search refinements or inspection locations, and final route. Check the exact bounded metadata included in a Qwen request, whether the file was opened first or recommended as a follow-up, and a separate indexed source preview. Replay does not run code or reveal model reasoning. **Execution** remains the separate trusted-snippet trace.
 
 ## Execution
 

@@ -12,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import URLError
 from urllib.request import ProxyHandler, build_opener
+from urllib.parse import urlsplit
 
 try:
     from playwright.sync_api import expect, sync_playwright
@@ -31,7 +32,15 @@ class FixtureModel(BaseHTTPRequestHandler):
             return
         if "files" in context:
             chosen = next((file["id"] for file in context["files"] if file["path"] == "main.py"), 0)
-            decision = {"ids": [chosen], "view": "dependencies"}
+            if "agent loop" in mode and context["step"] == 1:
+                decision = {"action": "search", "query": "welcome"}
+            elif "agent loop" in mode and context["step"] == 2:
+                target = next(file["id"] for file in context["files"] if file["path"] == "helpers.py")
+                decision = {"action": "inspect", "id": target}
+            else:
+                if "agent loop" in mode:
+                    chosen = next(file["id"] for file in context["files"] if file["path"] == "helpers.py")
+                decision = {"action": "finish", "ids": [chosen], "view": "dependencies"}
         else:
             decision = {"view": "array"}
         response = json.dumps({"message": {"content": json.dumps(decision)}}).encode()
@@ -53,37 +62,36 @@ def free_port():
 
 @unittest.skipIf(sync_playwright is None, "Install requirements-test.txt for Chromium tests")
 class BrowserTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
+    def start_fixture(self):
         temp = tempfile.TemporaryDirectory(prefix="codelens-test-")
-        cls.addClassCleanup(temp.cleanup)
-        cls.temp = Path(temp.name)
-        cls.repo = cls.temp / "fixture"
-        cls.repo.mkdir()
-        (cls.repo / "main.py").write_text("from helpers import welcome\nprint(welcome('Ada'))\n", encoding="utf-8")
-        (cls.repo / "helpers.py").write_text(
+        self.addCleanup(temp.cleanup)
+        self.temp = Path(temp.name)
+        self.repo = self.temp / "fixture"
+        self.repo.mkdir()
+        (self.repo / "main.py").write_text("from helpers import welcome\nprint(welcome('Ada'))\n", encoding="utf-8")
+        (self.repo / "helpers.py").write_text(
             "from values import GREETING\n\ndef welcome(name):\n    return GREETING + name\n", encoding="utf-8")
-        (cls.repo / "values.py").write_text("GREETING = 'Hi '\n", encoding="utf-8")
-        cls.live = os.getenv("CODELENS_BROWSER_LIVE") == "1"
+        (self.repo / "values.py").write_text("GREETING = 'Hi '\n", encoding="utf-8")
+        self.live = os.getenv("CODELENS_BROWSER_LIVE") == "1"
         model_server = ThreadingHTTPServer(("127.0.0.1", 0), FixtureModel)
-        cls.addClassCleanup(model_server.server_close)
+        self.addCleanup(model_server.server_close)
         threading.Thread(target=model_server.serve_forever, daemon=True).start()
-        cls.addClassCleanup(model_server.shutdown)
+        self.addCleanup(model_server.shutdown)
         env = {**os.environ}
-        if not cls.live:
+        if not self.live:
             env |= {"OLLAMA_URL": f"http://127.0.0.1:{model_server.server_port}", "OLLAMA_TIMEOUT": "3"}
         local_port = free_port()
-        cls.base = f"http://127.0.0.1:{local_port}"
-        log_path = cls.temp / "streamlit.log"
+        self.base = f"http://127.0.0.1:{local_port}"
+        log_path = self.temp / "streamlit.log"
         with log_path.open("wb") as log:
             process = subprocess.Popen(
                 [sys.executable, "-m", "streamlit", "run", "dashboard.py", "--server.port", str(local_port),
                  "--server.headless", "true"], cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT)
-        cls.addClassCleanup(cls.stop, process)
+        self.addCleanup(self.stop, process)
         opener = build_opener(ProxyHandler({}))
         for _ in range(100):
             try:
-                with opener.open(cls.base + "/_stcore/health", timeout=.5) as health:
+                with opener.open(self.base + "/_stcore/health", timeout=.5) as health:
                     if health.read() == b"ok":
                         break
             except (URLError, TimeoutError):
@@ -93,9 +101,9 @@ class BrowserTests(unittest.TestCase):
         else:
             raise RuntimeError("Streamlit did not become healthy.")
         driver = sync_playwright().start()
-        cls.addClassCleanup(driver.stop)
-        cls.browser = driver.chromium.launch()
-        cls.addClassCleanup(cls.browser.close)
+        self.addCleanup(driver.stop)
+        self.browser = driver.chromium.launch()
+        self.addCleanup(self.browser.close)
 
     @staticmethod
     def stop(process):
@@ -103,12 +111,17 @@ class BrowserTests(unittest.TestCase):
         process.wait(timeout=15)
 
     def setUp(self):
+        # A fresh server and browser avoid leaking websocket or session state between workflows.
+        self.start_fixture()
         self.context = self.browser.new_context(viewport={"width": 1440, "height": 1100})
         self.addCleanup(self.context.close)
         self.page = self.context.new_page()
         self.errors = []
         self.page.on("pageerror", lambda error: self.errors.append(str(error)))
-        self.page.goto(self.base)
+        # Public repo cloning is server-side. Do not wait for unrelated external browser assets.
+        self.context.route("**/*", lambda route: route.continue_()
+                           if urlsplit(route.request.url).hostname in {"127.0.0.1", "localhost"} else route.abort())
+        self.page.goto(self.base, wait_until="commit")
 
     def tearDown(self):
         self.assertEqual(self.errors, [])
@@ -228,6 +241,63 @@ class BrowserTests(unittest.TestCase):
             q.fill("main imports unavailable")
             self.page.get_by_role("button", name="Ask Qwen").click()
             expect(self.page.get_by_text("Ollama returned HTTP 503.", exact=False)).to_be_visible()
+
+    def test_file_navigation_replay_scrubs_and_distinguishes_model_from_source(self):
+        if self.live:
+            self.skipTest("Uses fixture model and forced fallback")
+        self.load_fixture()
+        self.page.get_by_text("Replay", exact=True).click()
+        expect(self.page.get_by_text("Use Find files or Ask Qwen", exact=False)).to_be_visible()
+        q = self.page.get_by_role("textbox", name="Find files or ask about the code")
+        q.fill("Which imports support the main entry point?")
+        self.page.get_by_role("button", name="Ask Qwen").click()
+        expect(self.page.get_by_text("Qwen route", exact=False)).to_be_visible()
+        self.page.get_by_text("Replay", exact=True).click()
+        replay = self.graph()
+        expect(replay.locator(".nav-path")).to_have_text("main.py")
+        expect(replay.get_by_role("button", name="Back")).to_be_disabled()
+        replay.get_by_role("button", name="Next").click()
+        expect(replay.get_by_role("heading", name="Included in Qwen request")).to_be_visible()
+        expect(replay.get_by_text("Not read or executed by Qwen", exact=False)).to_be_visible()
+        expect(replay.locator(".nav-listing")).to_contain_text("from helpers import welcome")
+        replay.get_by_role("slider", name="Navigation step").press("End")
+        expect(replay.get_by_role("heading", name="Opened first")).to_be_visible()
+        replay.get_by_role("button", name="Restart").click()
+        replay.get_by_role("button", name="Play").click()
+        expect(replay.get_by_role("heading", name="Opened first")).to_be_visible(timeout=7000)
+        expect(replay.get_by_role("button", name="Play")).to_be_visible()
+
+        self.page.get_by_role("combobox", name="Focus file").click()
+        self.page.get_by_role("option", name="helpers.py", exact=True).click()
+        expect(replay.locator(".nav-path")).to_have_text("helpers.py")
+        expect(replay.locator(".nav-listing .anchor")).to_contain_text("def welcome(name)")
+        replay.get_by_role("button", name="Result").click()
+        expect(replay.get_by_role("heading", name="Not on the returned route")).to_be_visible()
+
+        q.fill("main imports unavailable")
+        self.page.get_by_role("button", name="Ask Qwen").click()
+        expect(self.page.get_by_text("Ollama returned HTTP 503.", exact=False)).to_be_visible()
+        self.page.get_by_text("Replay", exact=True).click()
+        replay.get_by_role("button", name="Result").click()
+        expect(replay.get_by_text("Weighted search fallback selected", exact=False)).to_be_visible()
+
+    def test_agent_loop_replays_real_search_and_inspection_steps(self):
+        if self.live:
+            self.skipTest("Uses fixture model for deterministic tool calls")
+        self.load_fixture()
+        self.page.get_by_role("textbox", name="Find files or ask about the code").fill("main agent loop")
+        self.page.get_by_role("button", name="Ask Qwen").click()
+        expect(self.page.get_by_text("Qwen route", exact=False)).to_be_visible()
+        self.page.get_by_text("Replay", exact=True).click()
+        replay = self.graph()
+        expect(replay.locator(".nav-path")).to_have_text("helpers.py")
+        replay.get_by_role("button", name="Search 1").click()
+        expect(replay.get_by_role("heading", name="Qwen refined the search")).to_be_visible()
+        replay.get_by_role("button", name="Inspect 2").click()
+        expect(replay.get_by_role("heading", name="Qwen requested this source window")).to_be_visible()
+        expect(replay.get_by_text("it did not execute it", exact=False)).to_be_visible()
+        replay.get_by_role("button", name="Result").click()
+        expect(replay.get_by_role("heading", name="Opened first")).to_be_visible()
 
     def test_execution_play_seek_restart_and_trace_error(self):
         self.page.get_by_role("link", name="Execution").click()
