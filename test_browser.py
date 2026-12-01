@@ -263,7 +263,7 @@ class BrowserTests(unittest.TestCase):
         graph.get_by_role("button", name="Next").click()
         expect(status).to_contain_text("Hop 1 of 2")
         expect(graph.get_by_role("button", name="helpers.py")).to_be_visible()
-        expect(graph.locator(".walk-pulse")).to_have_count(1)
+        expect(graph.locator(".edge.walk-new")).to_have_count(1)
         slider = graph.get_by_role("slider", name="Dependency hop")
         slider.press("End")
         expect(graph.get_by_role("button", name="values.py")).to_be_visible()

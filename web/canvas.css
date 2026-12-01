@@ -168,19 +168,6 @@ input[type="range"]:focus-visible {outline-offset:3px;}
 .walk-controls label:first-of-type {margin-left:0;}
 .walk-step {color:var(--ink); font-size:14px; min-width:13rem;}
 .walk-player .walk-timeline {flex:1 1 200px; width:auto; margin:0 16px 0 4px;}
-.shell.walk-arrival {animation:node-arrival .9s ease-out;}
-@keyframes node-arrival {
-  0% {box-shadow:0 0 0 2px var(--gold),0 0 26px 4px rgba(243,201,105,.55);}
-  100% {box-shadow:0 0 0 2px rgba(243,201,105,0),0 0 26px 4px rgba(243,201,105,0);}
-}
-.walk-pulses {pointer-events:none;}
-.walk-pulse {fill:none; stroke:#fff3cf; stroke-width:3px; stroke-dasharray:.24 .76;
-  stroke-dashoffset:.24; animation:walk-link .85s ease-in-out forwards;}
-@keyframes walk-link {
-  from {stroke-dashoffset:.24;}
-  to {stroke-dashoffset:-1;}
-}
-
 /* Python playback */
 .timeline {width:calc(100% - 2rem); margin:.15rem 1rem .9rem; accent-color:var(--accent);}
 .step-counter {color:var(--quiet); font-size:.84rem; min-width:93px;}

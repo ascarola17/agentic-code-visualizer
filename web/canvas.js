@@ -421,10 +421,13 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
   // gray for links between other files. Hovering never recolours a link.
   const heads = link => {
     const tone = link.edge.classList.contains("walk-new") ? "new" : link.tone;
-    return {"marker-start": link.heads.start ? "url(#arrow-" + tone + "-start)" : null,
-      "marker-end": link.heads.end ? "url(#arrow-" + tone + ")" : null};
+    // A link still being drawn in a walkthrough has no arrowhead yet. It gets one when the line arrives.
+    return {"marker-start": link.heads.start && !link.drawing ? "url(#arrow-" + tone + "-start)" : null,
+      "marker-end": link.heads.end && !link.drawing ? "url(#arrow-" + tone + ")" : null};
   };
   const mark = link => {
+    // Two files that use each other are joined in white, except while theirs is the hop being revealed, in gold.
+    if (link.tone === "both") link.edge.style.stroke = link.edge.classList.contains("walk-new") ? "" : MUTUAL;
     let changed = false;
     for (const [name, value] of Object.entries(heads(link))) {
       if (link.edge.getAttribute(name) === value) continue;
@@ -481,7 +484,7 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
     // Arrowheads are set as the link is created: Safari does not draw one added after the link's first layout.
     link.edge = svg("path", {d: link.path, class: "edge " + side, "data-side": side}, viewport);
     for (const [name, value] of Object.entries(heads(link))) if (value) link.edge.setAttribute(name, value);
-    if (side === "both") Object.assign(link.edge.style, {stroke: MUTUAL, strokeWidth: "1.6px"});
+    if (side === "both") Object.assign(link.edge.style, {stroke: MUTUAL, strokeWidth: "1.6px"});   // see mark()
     // In a graph of the focus and its neighbours, links between the neighbours wait until a card is pointed at.
     link.stowed = direct && side === "other";
     if (link.stowed) Object.assign(link.edge.style, {display: "none", opacity: ".55"});
@@ -642,19 +645,32 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
   let frame = frames[0];
   // Every render, resize and walkthrough step ends with that area in view, so nothing is clipped and
   // cards are as large as the panel allows. The panel is tall enough for its tallest step.
-  function fit() {
+  // With `smooth` the view glides there over VIEW_TIME, as between walkthrough hops. Otherwise it is set at once.
+  let gliding = null;
+  function fit(smooth = false) {
     const width = stage.clientWidth;
     const widthScale = view => Math.min(1, (width - 28) / (view.right - view.left));
     stage.style.height = Math.round(Math.min(640, Math.max(300,
       ...frames.map(view => (view.bottom - view.top) * widthScale(view) + 64)))) + "px";
     const height = stage.clientHeight;
-    scale = Math.max(.025, Math.min(widthScale(frame), (height - 44) / (frame.bottom - frame.top)));
-    x = width / 2 - (frame.right + frame.left) / 2 * scale;
-    y = height / 2 - (frame.bottom + frame.top) / 2 * scale;
-    draw();
+    const to = {scale: Math.max(.025, Math.min(widthScale(frame), (height - 44) / (frame.bottom - frame.top)))};
+    to.x = width / 2 - (frame.right + frame.left) / 2 * to.scale;
+    to.y = height / 2 - (frame.bottom + frame.top) / 2 * to.scale;
+    cancelAnimationFrame(gliding);
+    const from = {x, y, scale}, began = performance.now();
+    const move = now => {
+      const t = smooth ? Math.min(1, (now - began) / VIEW_TIME) : 1, k = easeInOut(t);
+      x = from.x + (to.x - from.x) * k;
+      y = from.y + (to.y - from.y) * k;
+      scale = from.scale + (to.scale - from.scale) * k;
+      draw();
+      gliding = t < 1 ? requestAnimationFrame(move) : null;
+    };
+    move(began);
     reportHeight();
   }
   function zoom(factor, px = stage.clientWidth / 2, py = stage.clientHeight / 2) {
+    cancelAnimationFrame(gliding);
     const next = Math.max(.025, Math.min(3, scale * factor));
     x = px - (px - x) * next / scale;
     y = py - (py - y) * next / scale;
@@ -668,6 +684,7 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
   }, {passive: false});
   stage.addEventListener("pointerdown", event => {
     if (event.button !== 0 || event.target.closest(".shell")) return;
+    cancelAnimationFrame(gliding);
     drag = {x: event.clientX - x, y: event.clientY - y};
     stage.setPointerCapture(event.pointerId);
     stage.classList.add("panning");
@@ -691,19 +708,25 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
     fit();
   };
   window.addEventListener("resize", refit);
-  const stopWalkthrough = player ? makeWalkthrough(player, graph, nodeElements, links, viewport, highlight, step => {
+  const stopWalkthrough = player ? makeWalkthrough(player, graph, nodeElements, links, viewport, highlight, (step, smooth) => {
     frame = frames[Math.min(step, frames.length - 1)];
-    fit();
+    fit(smooth);
   }) : () => {};
   return () => {
     stopWalkthrough();
+    cancelAnimationFrame(gliding);
     window.removeEventListener("resize", refit);
   };
 }
 
+// A walkthrough hop plays in order: the view glides to fit what will be visible (VIEW_TIME), the new
+// cards fade in (CARD_FADE), then each new link draws from the importing file to the imported one
+// (LINK_DRAW) and gets its arrowhead on arrival.
+const VIEW_TIME = 400, CARD_FADE = 300, LINK_DRAW = 600;
+const easeInOut = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 // Play rests on each hop for HOP_HOLD once the hop's animation, HOP_ANIMATION long, has finished.
 // The Speed control divides the rest.
-const HOP_HOLD = 3000, HOP_ANIMATION = 900;
+const HOP_HOLD = 3000, HOP_ANIMATION = VIEW_TIME + CARD_FADE + LINK_DRAW;
 
 function makeWalkthrough(player, graph, nodeElements, links, viewport, highlight, reframe) {
   const hops = new Map(graph.nodes.map(node => [node.path, node.hops]));
@@ -726,7 +749,8 @@ function makeWalkthrough(player, graph, nodeElements, links, viewport, highlight
   Object.assign(slider, {type:"range", min:0, max:end, step:1, value:0});
   slider.setAttribute("aria-label", "Dependency hop");
   slider.addEventListener("input", () => {pause(); show(Number(slider.value));});
-  const pulses = svg("g", {"aria-hidden":"true", class:"walk-pulses"}, viewport);
+  const arrival = link => Math.max(hops.get(link.source), hops.get(link.target));
+  let finish = () => {};   // brings a transition in progress straight to its end
 
   function show(index) {
     const previous = step;
@@ -739,27 +763,67 @@ function makeWalkthrough(player, graph, nodeElements, links, viewport, highlight
     const visible = graph.nodes.filter(node => node.hops <= step).length;
     heading.textContent = (step === 0 ? "Start at the focus file" : "Hop " + step + " of " + end) +
       " · " + visible + " of " + graph.nodes.length + " files";
-    pulses.replaceChildren();
+    finish();
+    // Everything takes its place for this hop at once: what shows, and which links are this hop's own, in
+    // gold. Links from the hop before go back to their normal style here, with nothing redrawn.
     for (const [path, {shell, control}] of nodeElements) {
       const shown = hops.get(path) <= step;
       shell.classList.toggle("walk-hidden", !shown);
-      shell.classList.toggle("walk-arrival", shown && hops.get(path) > previous);
       control.setAttribute("tabindex", shown ? "0" : "-1");
     }
     // A hop that reveals many links draws them without their glow, so they do not pile up.
-    const revealed = step > 0 ? links.filter(({source, target}) => Math.max(hops.get(source), hops.get(target)) === step).length : 0;
-    viewport.classList.toggle("walk-many", revealed > 12);
-    for (const {source, target, edge, path} of links) {
-      const arrival = Math.max(hops.get(source), hops.get(target));
-      edge.classList.toggle("walk-hidden", arrival > step);
-      edge.classList.toggle("walk-new", step > 0 && arrival === step);
-      if (arrival <= step && arrival > previous && !reduced.matches) {
-        const pulse = svg("path", {d:path, pathLength:1, class:"walk-pulse"}, pulses);
-        pulse.addEventListener("animationend", () => pulse.remove(), {once:true});
-      }
+    viewport.classList.toggle("walk-many", step > 0 && links.filter(link => arrival(link) === step).length > 12);
+    for (const link of links) {
+      link.edge.classList.toggle("walk-hidden", arrival(link) > step);
+      link.edge.classList.toggle("walk-new", step > 0 && arrival(link) === step);
     }
-    reframe(step);
+    const moving = !reduced.matches && step !== previous;
+    reframe(step, moving);
+    // One hop forward plays in. Going back, jumping, or reduced motion shows the hop as it ends.
+    if (moving && step === previous + 1) playIn();
     highlight();
+  }
+
+  function playIn() {
+    const cards = [...nodeElements].filter(([path]) => hops.get(path) === step).map(([, {shell}]) => shell);
+    const fresh = links.filter(link => arrival(link) === step);
+    for (const shell of cards) Object.assign(shell.style, {transition: "none", opacity: "0"});
+    for (const link of fresh) {
+      link.drawing = true;
+      link.edge.style.visibility = link.halo.style.visibility = "hidden";
+    }
+    const began = performance.now(), lengths = new Map();
+    let frame = null;
+    const tick = now => {
+      const elapsed = now - began;
+      const faded = Math.min(1, Math.max(0, (elapsed - VIEW_TIME) / CARD_FADE));
+      for (const shell of cards) shell.style.opacity = String(faded);
+      const drawn = Math.min(1, Math.max(0, (elapsed - VIEW_TIME - CARD_FADE) / LINK_DRAW));
+      if (drawn > 0) {
+        for (const link of fresh) {
+          if (!lengths.has(link)) {
+            lengths.set(link, link.edge.getTotalLength());
+            Object.assign(link.edge.style, {visibility: "", strokeDasharray: lengths.get(link) + " " + lengths.get(link)});
+          }
+          // The line grows from the importing file. That is the far end of the path when only its start has an arrowhead.
+          link.edge.style.strokeDashoffset = String((link.heads.end ? 1 : -1) * lengths.get(link) * (1 - easeInOut(drawn)));
+        }
+      }
+      if (elapsed < HOP_ANIMATION) frame = requestAnimationFrame(tick);
+      else finish();
+    };
+    finish = () => {
+      cancelAnimationFrame(frame);
+      finish = () => {};
+      for (const shell of cards) Object.assign(shell.style, {transition: "", opacity: ""});
+      for (const link of fresh) {
+        link.drawing = false;
+        Object.assign(link.edge.style, {visibility: "", strokeDasharray: "", strokeDashoffset: ""});
+        link.halo.style.visibility = "";
+      }
+      highlight();   // the arrowheads arrive now that the lines have
+    };
+    frame = requestAnimationFrame(tick);
   }
 
   function pause() {
@@ -790,7 +854,10 @@ function makeWalkthrough(player, graph, nodeElements, links, viewport, highlight
     timer = setTimeout(advance, 800 / Number(speed.value));
   }
   show(0);
-  return pause;
+  return () => {
+    pause();
+    finish();
+  };
 }
 
 const display = value => JSON.stringify(value);
