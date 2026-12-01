@@ -1033,7 +1033,7 @@ function makePlayback({trace, code, initial_view}) {
   return pause;
 }
 
-function makeNavigationReplay({replay}) {
+function makeNavigationReplay({replay, run_id}) {
   const board = element("section", "board nav-replay", root);
   const header = element("header", "nav-replay-title", board);
   element("strong", "", header, "File navigation replay");
@@ -1094,6 +1094,13 @@ function makeNavigationReplay({replay}) {
     evidence.replaceChildren();
     element("h3", "", evidence, event.title);
     element("p", "nav-muted", evidence, event.note);
+    if (event.inspection) {
+      const inspectionStep = step;
+      button(evidence, "Open inspected lines", () => {
+        pause();
+        send("streamlit:setComponentValue", {value: {run_id, inspection_step: inspectionStep}, dataType: "json"});
+      });
+    }
     if (event.metadata) {
       const list = element("dl", "nav-metadata", evidence);
       for (const [label, value] of [

@@ -14,7 +14,7 @@ CodeLens uses the small `qwen3.5:4b` model because it has a focused ranking task
 
 ### Replay a file’s navigation
 
-After **Find files** or **Ask Qwen**, select any indexed file and switch its view to **Replay**. Play or scrub through the file’s search rank, shortlist evidence, any recorded search refinements or inspection locations, and final route. Check the exact bounded metadata included in a Qwen request, whether the file was opened first or recommended as a follow-up, and a separate indexed source preview. Replay does not run code or reveal model reasoning. **Execution** remains the separate trusted-snippet trace.
+After **Find files** or **Ask Qwen**, select any indexed file and switch its view to **Replay**. Play or scrub through the file’s search rank, shortlist evidence, any recorded search refinements or inspections, and final route. On an inspection step, click **Open inspected lines** to highlight the recorded range in **Source**, even if Qwen inspected a different file. Replay uses the existing index and makes no additional model request. **Execution** remains the separate trusted-snippet trace.
 
 ## Execution
 

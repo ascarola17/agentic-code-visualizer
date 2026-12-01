@@ -368,6 +368,21 @@ class BrowserTests(unittest.TestCase):
         expect(replay.get_by_text("it did not execute it", exact=False)).to_be_visible()
         replay.get_by_role("button", name="Result").click()
         expect(replay.get_by_role("heading", name="Opened first")).to_be_visible()
+        expect(replay.get_by_role("button", name="Open inspected lines")).to_have_count(0)
+
+        self.page.get_by_role("combobox", name="Focus file").click()
+        self.page.get_by_role("option", name="main.py", exact=True).click()
+        expect(replay.locator(".nav-path")).to_have_text("main.py")
+        replay.get_by_role("button", name="Inspect 2").click()
+        expect(replay.get_by_role("heading", name="Qwen inspected another file")).to_be_visible()
+        replay.get_by_role("button", name="Open inspected lines").click()
+        expect(self.page.get_by_role("radio", name="Source")).to_be_checked()
+        expect(self.page.get_by_text("Qwen inspected lines 1–4 in this file.")).to_be_visible()
+        source = self.page.get_by_role("region", name="Source of helpers.py")
+        expect(source.locator(".cl-mark > span")).to_have_text(["1", "2", "3", "4"])
+
+        self.page.get_by_text("Replay", exact=True).click()
+        expect(replay.get_by_role("button", name="Back")).to_be_disabled()
 
     def test_execution_play_seek_restart_and_trace_error(self):
         self.page.get_by_role("link", name="Execution").click()

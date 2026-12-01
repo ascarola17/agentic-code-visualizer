@@ -131,10 +131,12 @@ def file_heading(path, note, about=""):
             f"{description}</header>")
 
 
-def source_panel(path, note, excerpt, first, marked=False, about=""):
-    """Show numbered source lines, optionally marking the first as the declaration jumped to."""
+def source_panel(path, note, excerpt, first, marked=False, about="", marked_range=None):
+    """Show numbered source lines and highlight a declaration or a recorded inspection."""
+    start, end = marked_range or (0, 0)
     lines = "".join(
-        f'<div class="cl-line{" cl-mark" if marked and number == first else ""}"><span>{number}</span>'
+        f'<div class="cl-line{" cl-mark" if (marked and number == first) or start <= number <= end else ""}">'
+        f'<span>{number}</span>'
         f"<code>{escape(text) or ' '}</code></div>" for number, text in enumerate(excerpt.split("\n"), first))
     st.html(f'<section class="cl-file">{file_heading(path, note, about)}<div class="cl-code" tabindex="0" role="region" '
             f'aria-label="Source of {escape(path, quote=True)}">{lines}</div></section>')

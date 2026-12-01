@@ -50,12 +50,15 @@ def replay_for_file(record, item):
         if event["kind"] == "inspect":
             same_file = event["path"] == path
             inspected |= same_file
-            span = f"lines {event['first']}–{event['last']}" if event["last"] >= event["first"] else "an empty excerpt"
+            has_lines = event["last"] >= event["first"]
+            span = f"lines {event['first']}–{event['last']}" if has_lines else "an empty excerpt"
             steps.append({
                 "label": f"Inspect {round_number}",
                 "title": "Qwen requested this source window" if same_file else "Qwen inspected another file",
                 "note": (f"Read-only inspection: {event['path']} ({span}). "
                          "Replay keeps the location, not the text sent to the model."),
+                "inspection": {"path": event["path"], "first": event["first"], "last": event["last"]}
+                if has_lines else None,
             })
         else:
             by_path = dict(zip(event["candidate_paths"], event["model_inputs"]))

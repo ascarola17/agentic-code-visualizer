@@ -295,11 +295,11 @@ if load:
     except (ValueError, OSError) as exc:
         # A failed load leaves nothing from the previous repository on screen.
         for key in ("repository_data", "route", "focus", "preferred_view", "graph_event", "overview",
-                    "navigation_record"):
+                    "navigation_record", "source_inspection"):
             st.session_state.pop(key, None)
         st.error(str(exc))
     else:
-        for key in ("route", "focus", "preferred_view", "graph_event", "navigation_record"):
+        for key in ("route", "focus", "preferred_view", "graph_event", "navigation_record", "source_inspection"):
             st.session_state.pop(key, None)
         st.session_state["repository_data"] = (uuid4().hex, name, data)
         st.session_state["route_revision"] = 0
@@ -348,6 +348,7 @@ with st.form(f"navigation:{repo_id}", border=False):
     model = b.form_submit_button("Ask Qwen", type="primary", icon=":material/auto_awesome:", width="stretch")
 
 if lexical or model:
+    st.session_state.pop("source_inspection", None)
     if question.strip():
         matches = search(data, question, 100)
         exact = data["by_path"].get(question.strip().replace("\\", "/"))
@@ -549,8 +550,22 @@ with main:
         else:
             replay = replay_for_file(record, item)
             revision = st.session_state["route_revision"]
-            canvas(kind="navigation-replay", replay=replay, run_id=f"{repo_id}:{revision}:{selection}",
-                   key=f"file_replay:{repo_id}", default=None)
+            run_id = f"{repo_id}:{revision}:{selection}"
+            event = canvas(kind="navigation-replay", replay=replay, run_id=run_id,
+                           key=f"file_replay:{repo_id}", default=None)
+            if isinstance(event, dict) and event.get("run_id") == run_id:
+                step = event.get("inspection_step")
+                if type(step) is int and 0 <= step < len(replay["steps"]):
+                    inspection = replay["steps"][step].get("inspection")
+                    if inspection:
+                        target, first, last = inspection["path"], inspection["first"], inspection["last"]
+                        if target in all_paths and 1 <= first <= last <= all_paths[target]["lines"]:
+                            st.session_state[f"source_start:{repo_id}:{target}"] = first
+                            st.session_state.update(focus=target, preferred_view="Source",
+                                                    source_inspection=inspection)
+                            st.session_state["focus_revision"] += 1
+                            st.session_state["route_revision"] += 1
+                            st.rerun()
     else:
         if item["lines"]:
             jump, browse, shown = st.columns([3, 1, 1.6], vertical_alignment="bottom")
@@ -570,9 +585,14 @@ with main:
             excerpt, last, clipped = source_window(item, first)
             shown.caption(f'Lines {first:,}–{last:,} of {item["lines"]:,}' +
                           (" · character limit reached" if clipped else ""))
-            # The first line is marked when it starts a declaration, as after a jump.
+            inspection = st.session_state.get("source_inspection")
+            marked_range = None
+            if inspection and inspection["path"] == selection:
+                marked_range = inspection["first"], inspection["last"]
+                st.caption(f"Qwen inspected lines {marked_range[0]:,}–{marked_range[1]:,} in this file.")
             source_panel(selection, f'{item["language"]} · {place}', excerpt, first,
-                         marked=first in symbols.values(), about=describe_file(data, selection))
+                         marked=first in symbols.values(), about=describe_file(data, selection),
+                         marked_range=marked_range)
         else:
             st.info("This file is empty.")
 
