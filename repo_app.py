@@ -425,7 +425,7 @@ with main:
         views = ["Dependencies", "Symbols", "Source", "Replay"]
         view = st.radio("File view", views, index=views.index(st.session_state.get("preferred_view", "Dependencies")),
                         key=f'view:{repo_id}:{st.session_state["route_revision"]}', horizontal=True)
-        st.caption("Dependencies: links. Symbols: declarations. Source: code.")
+        st.caption("Dependencies: links. Symbols: declarations. Source: code. Replay: search.")
     st.session_state["focus"] = selection
     # Reading a file is step two. Its connections are step three.
     show_top(3 if view == "Dependencies" else 2)
