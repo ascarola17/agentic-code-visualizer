@@ -46,7 +46,10 @@ const aboutRows = (text, perLine) => !text ? 0 : text.length > perLine ? 2 : 1;
 
 // Layered left-to-right layout: every import points from one column to a column further right.
 // Returns each node's box and a function that draws the link between two nodes.
-function layoutGraph(graph, focus, sizeOf, metrics, direct) {
+// `mode` is "layered" for that rule, "direct" for a focus with only its own neighbours, and "hops" for a
+// walkthrough, where each column is one hop further from the focus.
+function layoutGraph(graph, focus, sizeOf, metrics, mode) {
+  const direct = mode === "direct";
   const paths = graph.nodes.map(node => node.path);
   const edges = graph.edges.filter(([source, target]) => source !== target);
   const key = (source, target) => source + "\n" + target;
@@ -75,7 +78,7 @@ function layoutGraph(graph, focus, sizeOf, metrics, direct) {
     waiting.set(target, waiting.get(target) + 1);
   }
   const rank = new Map(paths.map(path => [path, 0]));
-  const sources = paths.filter(path => !waiting.get(path));
+  const sources = mode === "hops" ? [] : paths.filter(path => !waiting.get(path));
   for (const queue = [...sources]; queue.length;) {
     const path = queue.shift();
     for (const next of after.get(path) || []) {
@@ -87,6 +90,24 @@ function layoutGraph(graph, focus, sizeOf, metrics, direct) {
   // A file nothing imports sits right before the nearest file it imports, which keeps its links short.
   for (const path of sources) {
     if (after.has(path)) rank.set(path, Math.min(...after.get(path).map(next => rank.get(next))) - 1);
+  }
+
+  if (mode === "hops") {
+    // A walkthrough reveals one hop at a time, so its columns follow the hops: files the focus reaches
+    // by importing go right, its importers go left, each one column further out per hop.
+    const hops = new Map(graph.nodes.map(node => [node.path, node.hops])), side = new Map([[focus, 1]]);
+    const beside = new Map();
+    for (const [source, target] of edges) {
+      group(beside, source, target);
+      group(beside, target, source);
+    }
+    for (const node of [...graph.nodes].sort((a, b) => a.hops - b.hops)) {
+      if (node.path === focus) continue;
+      // A file reached by turning back (an importer of an import) stays on the side it was reached from.
+      const from = (beside.get(node.path) || []).find(other => hops.get(other) === node.hops - 1 && side.has(other));
+      side.set(node.path, Math.sign(node.layer) || (from ? side.get(from) : 1));
+      rank.set(node.path, side.get(node.path) * node.hops);
+    }
   }
 
   // 2. Turn ranks into columns. A rank with too many cards for one column continues in the next.
@@ -108,7 +129,7 @@ function layoutGraph(graph, focus, sizeOf, metrics, direct) {
   for (const [source, target] of edges) {
     const from = column.get(source), to = column.get(target);
     if (from === to) continue;
-    const ids = [from < to ? source : target];
+    const ids = [from < to ? source : target];  // listed left to right
     for (let at = Math.min(from, to) + 1; at < Math.max(from, to); at++) {
       const id = (from < to ? "→" : "←") + target + "\n" + at;
       if (!lanes.has(id)) {
@@ -204,8 +225,9 @@ function layoutGraph(graph, focus, sizeOf, metrics, direct) {
   function route(source, target) {
     const a = boxes.get(source), b = boxes.get(target), ids = chains.get(key(source, target));
     if (!ids) {
-      // Two files in one column can only link inside an import cycle. That link loops round the side.
-      const ax = a.x + a.w / 2, bx = b.x + b.w / 2, bulge = 34 + Math.min(30, Math.abs(a.y - b.y) / 12);
+      // Two files in one column link by a curve beside it, on the side away from the focus.
+      const out = a.column < boxes.get(focus).column ? -1 : 1;
+      const ax = a.x + out * a.w / 2, bx = b.x + out * b.w / 2, bulge = out * (34 + Math.min(30, Math.abs(a.y - b.y) / 12));
       return "M" + ax + " " + a.y + " C" + (ax + bulge) + " " + a.y + " " + (bx + bulge) + " " + b.y + " " + bx + " " + b.y;
     }
     // Links run left to right. Only one that closes a cycle runs back, set slightly lower to stay apart.
@@ -272,7 +294,8 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
     return [230, 133 + (rows ? 9 + rows * 23 + (rows - 1) * TAG_GAP : 0) + (about ? 9 + about * ABOUT_LINE : 0)];
   };
 
-  const {boxes, route, top, bottom, left, right} = layoutGraph(graph, focus, sizeOf, metrics, direct);
+  const {boxes, route, top, bottom, left, right} = layoutGraph(graph, focus, sizeOf,
+    walkthrough ? {...metrics, rows: kind === "compact" ? 10 : 7} : metrics, walkthrough ? "hops" : direct ? "direct" : "layered");
 
   const links = [], nodeElements = new Map();
   let hovered = null, keyboard = null;
@@ -442,15 +465,24 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
     viewport.setAttribute("transform", "translate(" + x + " " + y + ") scale(" + scale + ")");
     layer.style.transform = "translate(" + x + "px," + y + "px) scale(" + scale + ")";
   }
-  // Every render and resize ends with the whole graph in view, so nothing is clipped on load.
+  // The area to keep in view: the whole graph, or in a walkthrough only the files revealed so far.
+  const frames = walkthrough ? [...new Set(graph.nodes.map(node => node.hops))].sort((a, b) => a - b).map(step => {
+    const seen = graph.nodes.filter(node => node.hops <= step).map(node => boxes.get(node.path));
+    return {left: Math.min(...seen.map(box => box.x - box.w / 2)) - 64, right: Math.max(...seen.map(box => box.x + box.w / 2)) + 64,
+      top: Math.min(...seen.map(box => box.y - box.h / 2)) - 22, bottom: Math.max(...seen.map(box => box.y + box.h / 2)) + 22};
+  }) : [{left, right, top, bottom}];
+  let frame = frames[0];
+  // Every render, resize and walkthrough step ends with that area in view, so nothing is clipped and
+  // cards are as large as the panel allows. The panel is tall enough for its tallest step.
   function fit() {
     const width = stage.clientWidth;
-    const byWidth = Math.min(1, (width - 28) / (right - left));
-    stage.style.height = Math.round(Math.min(640, Math.max(300, (bottom - top) * byWidth + 64))) + "px";
+    const widthScale = view => Math.min(1, (width - 28) / (view.right - view.left));
+    stage.style.height = Math.round(Math.min(640, Math.max(300,
+      ...frames.map(view => (view.bottom - view.top) * widthScale(view) + 64)))) + "px";
     const height = stage.clientHeight;
-    scale = Math.max(.025, Math.min(byWidth, (height - 44) / (bottom - top)));
-    x = width / 2 - (right + left) / 2 * scale;
-    y = height / 2 - (bottom + top) / 2 * scale;
+    scale = Math.max(.025, Math.min(widthScale(frame), (height - 44) / (frame.bottom - frame.top)));
+    x = width / 2 - (frame.right + frame.left) / 2 * scale;
+    y = height / 2 - (frame.bottom + frame.top) / 2 * scale;
     draw();
   }
   function zoom(factor, px = stage.clientWidth / 2, py = stage.clientHeight / 2) {
@@ -488,14 +520,17 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
     fit();
   });
   resize.observe(stage);
-  const stopWalkthrough = player ? makeWalkthrough(player, graph, nodeElements, links, viewport, highlight) : () => {};
+  const stopWalkthrough = player ? makeWalkthrough(player, graph, nodeElements, links, viewport, highlight, step => {
+    frame = frames[Math.min(step, frames.length - 1)];
+    fit();
+  }) : () => {};
   return () => {
     stopWalkthrough();
     resize.disconnect();
   };
 }
 
-function makeWalkthrough(player, graph, nodeElements, links, viewport, highlight) {
+function makeWalkthrough(player, graph, nodeElements, links, viewport, highlight, reframe) {
   const hops = new Map(graph.nodes.map(node => [node.path, node.hops]));
   const end = Math.max(...hops.values());
   let step = 0, timer = null;
@@ -541,6 +576,7 @@ function makeWalkthrough(player, graph, nodeElements, links, viewport, highlight
         pulse.addEventListener("animationend", () => pulse.remove(), {once:true});
       }
     }
+    reframe(step);
     highlight();
   }
 
