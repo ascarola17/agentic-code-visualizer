@@ -1,10 +1,20 @@
 # CodeLens
 
-CodeLens is a local workspace for exploring repository structure and studying small Python executions. It was built for CS 5390 by Andi Scarola, Jonathan Kim, Mash Momoh, and Bryan Amato.
+CodeLens is a local workspace for exploring repository structure and studying small Python executions. It was built for CS 4390/5390 by Andi Scarola, Jonathan Kim, Mashiyach Momoh, and Bryan Amato.
 
 ## Repositories
 
-Index a local directory or a public GitHub repository. The page opens on a **Start here** overview: the top-level folders, the files most others import, where the project starts, and example questions. Search indexed paths, declarations, and import names, or ask local Qwen to choose a starting file, a view, and related files. Each file shows the description its author wrote, taken from its module docstring or opening comment, wherever it has one. Switch between individual file imports, weighted folder connections, and an animated **Walkthrough** that reveals one import hop at a time. A sentence above the graph says in plain words what the focus file uses and what uses it. Hover or tab to a node to highlight its imports, or select it to refocus the graph. Change direction or depth to trace where a file imports code or where it is imported. Open **Symbols** to inspect declarations or **Source** to jump to a declaration or line.
+1. In **Repositories**, choose **Local directory** or **Public GitHub URL**, fill in **Directory or GitHub URL**, and click **Index repository**. **Start here** shows key files, entry points, and example questions.
+2. Use **Find files or ask about the code**. Click **Find files** for weighted search or **Ask Qwen** for the local agent’s file and view selection. **Focus file** lets you open another indexed file.
+3. Under **File view**, choose **Dependencies**, **Symbols**, **Source**, or **Replay**. In **Dependencies**, **Files** shows individual imports, **Folders** groups cross-folder imports, and **Walkthrough** reveals one hop at a time. Set **Direction** and **Depth**, then click a node to refocus. In **Source**, jump to a declaration or set **First source line**.
+
+### Try it on CodeLens itself
+
+Index your local CodeLens checkout and ask:
+
+> How does CodeLens decide which file and view to open when I ask a question about a repository?
+
+In a verified local run, weighted search ranked `repo_agent.py` sixth. Qwen inspected lines 11–22 and chose that file first in **Source**. Open **Replay**, select **Inspect 1**, and click **Open inspected lines** to see those lines highlighted in **Source**. The exact route can vary with the model and checkout.
 
 ## What the agent decides
 
@@ -18,7 +28,7 @@ After **Find files** or **Ask Qwen**, select any indexed file and switch its vie
 
 ## Execution
 
-Pick a classroom example or enter trusted Python. Run it once and step, scrub, or play the captured trace at different speeds. The source highlight, changed variables, arrays, the live call stack, a call tree of recorded invocations, and console output follow the current step. Qwen can recommend an initial view. You can change it during playback.
+In **Execution**, choose a **Classroom example** or enter trusted Python, then click **Run trace**. Use the playback controls or the **Execution step** slider to step through the captured run. The source highlight, variable changes, arrays, call stack, call tree, and console output follow the current step. Check **Let Qwen recommend a view** if you want the local model to pick the starting view. You can switch views during playback.
 
 The execution subprocess runs with your account permissions. Use trusted snippets on a loopback-only instance. Repository indexing performs static analysis and never runs imported code.
 
