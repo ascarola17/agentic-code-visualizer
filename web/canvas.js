@@ -359,7 +359,11 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
   const stage = element("div", "stage", board);
   stage.setAttribute("role", "group");
   stage.setAttribute("aria-label", "Interactive dependency graph");
-  const scene = svg("svg", {class: "graph", "aria-hidden": "true"}, stage);
+  const sourceEdges = new Set((graph.source_edges || []).map(edge => JSON.stringify(edge)));
+  const scene = svg("svg", {class: "graph"}, stage);
+  if (!sourceEdges.size) scene.setAttribute("aria-hidden", "true");
+  const importChoices = element("div", "import-choices", board);
+  importChoices.hidden = true;
   const layer = element("div", "cards", stage);
   const footer = element("div", "graph-info", board);
   const status = element("span", "graph-status", footer);
@@ -470,7 +474,8 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
     for (const [path, {shell}] of nodeElements) shell.classList.toggle("dim", Boolean(active && !related.has(path)));
     const label = active === "." && grouped ? "Repository root" : active;
     status.textContent = active ? label + " · " + incoming + " incoming · " + outgoing + " outgoing shown" :
-      walkthrough ? "Select a revealed file to start a new walkthrough." : "Hover or tab to inspect a node. Drag to pan.";
+      sourceEdges.size ? "Select an arrow to open its import in Source. Drag to pan." :
+      "Hover or tab to inspect a node. Drag to pan.";
   }
   // The focus file's own links are drawn last so they stay on top where links share a lane.
   const touchesFocus = link => Number(link.source === focus || link.target === focus);
@@ -492,6 +497,27 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
       link.edge.style.setProperty("--weight", Math.min(2.5, Math.log2(link.count + link.backCount) * .4));
       svg("title", {}, link.edge, link.mutual ? source + " ↔ " + target + " · " + plural(link.count + link.backCount, "file import") :
         source + " → " + target + " · " + plural(link.count, "file import"));
+    }
+    const evidence = [[source, target], [target, source]].filter(edge => sourceEdges.has(JSON.stringify(edge)));
+    if (evidence.length) {
+      const label = evidence.length === 1 ? `Open import from ${evidence[0][0]} to ${evidence[0][1]}` :
+        `Choose import between ${source} and ${target}`;
+      const action = svg("path", {d: link.path, class: "edge-action", role: "button", tabindex: 0,
+        "aria-label": label}, viewport);
+      svg("title", {}, action, label);
+      const open = edge => follow({import_edge: edge});
+      const select = () => {
+        if (evidence.length === 1) { open(evidence[0]); return; }
+        importChoices.hidden = false;
+        importChoices.replaceChildren();
+        for (const edge of evidence)
+          button(importChoices, `${edge[0]} → ${edge[1]}`, () => open(edge));
+        importChoices.firstElementChild.focus();
+      };
+      action.addEventListener("click", select);
+      action.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(); }
+      });
     }
     const more = graph.nodes.find(node => node.more && (node.path === source || node.path === target));
     if (more) {
@@ -683,7 +709,7 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
     zoom(event.deltaY < 0 ? 1.13 : .885, event.clientX - rect.left, event.clientY - rect.top);
   }, {passive: false});
   stage.addEventListener("pointerdown", event => {
-    if (event.button !== 0 || event.target.closest(".shell")) return;
+    if (event.button !== 0 || event.target.closest(".shell, .edge-action")) return;
     cancelAnimationFrame(gliding);
     drag = {x: event.clientX - x, y: event.clientY - y};
     stage.setPointerCapture(event.pointerId);
@@ -1055,18 +1081,28 @@ function makeNavigationReplay({replay, run_id}) {
   const evidence = element("section", "nav-panel nav-evidence", columns);
   evidence.setAttribute("aria-live", "polite");
   const source = element("section", "nav-panel", columns);
-  element("strong", "", source, "Indexed source preview");
-  element("p", "nav-muted", source, replay.inspected
-    ? "Preview for you. Qwen requested a bounded excerpt of this file; it did not execute it."
-    : "For you to inspect. Not read or executed by Qwen.");
+  const sourceTitle = element("strong", "", source);
+  const sourceNote = element("p", "nav-muted", source);
   const listing = element("div", "nav-listing", source);
-  for (const [offset, line] of replay.source_lines.entries()) {
-    const number = replay.source_start + offset;
-    const row = element("div", number === replay.anchor ? "nav-line anchor" : "nav-line", listing);
-    element("span", "", row, String(number));
-    element("code", "", row, line || " ");
+  function showSource(event) {
+    const preview = event.preview;
+    const first = preview?.start ?? replay.source_start;
+    const lines = preview?.lines ?? replay.source_lines;
+    sourceTitle.textContent = preview ? "Inspected file" : "Indexed source preview";
+    if (preview) element("code", "nav-inspected-path", sourceTitle, event.inspection.path);
+    sourceNote.textContent = preview ? "Qwen requested this excerpt. It did not execute it." : replay.inspected
+      ? "Preview for you. Qwen requested a bounded excerpt of this file; it did not execute it."
+      : "For you to inspect. Not read or executed by Qwen.";
+    listing.replaceChildren();
+    for (const [offset, line] of lines.entries()) {
+      const number = first + offset;
+      const style = preview ? "nav-line inspected" : number === replay.anchor ? "nav-line anchor" : "nav-line";
+      const row = element("div", style, listing);
+      element("span", "", row, String(number));
+      element("code", "", row, line || " ");
+    }
+    if (!lines.length) element("p", "nav-muted", listing, "No source lines to display.");
   }
-  if (!replay.source_lines.length) element("p", "nav-muted", listing, "No source lines to display.");
   let step = 0, timer;
   function pause() {
     clearInterval(timer);
@@ -1086,6 +1122,7 @@ function makeNavigationReplay({replay, run_id}) {
   function show(value) {
     step = Math.max(0, Math.min(replay.steps.length - 1, value));
     const event = replay.steps[step];
+    showSource(event);
     range.value = String(step);
     range.setAttribute("aria-valuetext", event.label);
     counter.textContent = (step + 1) + " / " + replay.steps.length;

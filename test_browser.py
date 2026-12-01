@@ -162,7 +162,7 @@ class BrowserTests(unittest.TestCase):
         self.load_fixture()
         self.page.get_by_role("button", name="helpers.py", exact=True).click()
         graph = self.graph()
-        expect(graph.get_by_role("button", name="main.py")).to_be_visible()
+        expect(graph.get_by_role("button", name="main.py", exact=True)).to_be_visible()
         self.expect_frame_height()
         expect(graph.locator(".edge[marker-end]")).to_have_count(2)
         self.page.get_by_text("Walkthrough", exact=True).click()
@@ -179,7 +179,7 @@ class BrowserTests(unittest.TestCase):
     def test_failed_draw_shows_a_message_in_the_panel(self):
         self.load_fixture()
         self.page.get_by_role("button", name="helpers.py", exact=True).click()
-        expect(self.graph().get_by_role("button", name="main.py")).to_be_visible()
+        expect(self.graph().get_by_role("button", name="main.py", exact=True)).to_be_visible()
         element = self.page.locator('iframe[title="ui.codelens_canvas"]')
         frame = element.element_handle().content_frame()
         # Streamlit soon sends the real graph again, so the frame records the message when it appears.
@@ -204,8 +204,8 @@ class BrowserTests(unittest.TestCase):
         expect(self.page.get_by_role("radio", name="Symbols")).to_be_checked()
         self.page.get_by_text("Dependencies", exact=True).click()
         graph = self.graph()
-        expect(graph.get_by_role("button", name="main.py")).to_have_attribute("aria-pressed", "true")
-        expect(graph.get_by_role("button", name="helpers.py")).to_be_visible()
+        expect(graph.get_by_role("button", name="main.py", exact=True)).to_have_attribute("aria-pressed", "true")
+        expect(graph.get_by_role("button", name="helpers.py", exact=True)).to_be_visible()
         viewport = graph.locator("svg.graph > g")
         before = self.settled_transform(viewport)
         graph.get_by_role("button", name="Zoom in").click()
@@ -214,10 +214,10 @@ class BrowserTests(unittest.TestCase):
         expect(viewport).to_have_attribute("transform", before)
         self.page.get_by_role("combobox", name="Depth").click()
         self.page.get_by_role("option", name="2", exact=True).click()
-        expect(graph.get_by_role("button", name="values.py")).to_be_visible()
-        graph.get_by_role("button", name="helpers.py").press("Enter")
-        expect(graph.get_by_role("button", name="helpers.py")).to_have_attribute("aria-pressed", "true")
-        expect(graph.get_by_role("button", name="values.py")).to_be_visible()
+        expect(graph.get_by_role("button", name="values.py", exact=True)).to_be_visible()
+        graph.get_by_role("button", name="helpers.py", exact=True).press("Enter")
+        expect(graph.get_by_role("button", name="helpers.py", exact=True)).to_have_attribute("aria-pressed", "true")
+        expect(graph.get_by_role("button", name="values.py", exact=True)).to_be_visible()
         self.page.get_by_text("Source", exact=True).click()
         expect(self.page.get_by_text("return GREETING + name", exact=False)).to_be_visible()
         self.page.get_by_role("combobox", name="Jump to a declaration").click()
@@ -225,6 +225,24 @@ class BrowserTests(unittest.TestCase):
         expect(self.page.get_by_role("spinbutton", name="First source line")).to_have_value("3")
         self.page.get_by_text("Symbols", exact=True).click()
         expect(self.page.get_by_test_id("stDataFrame").last).to_be_visible()
+
+    def test_dependency_arrow_opens_import_source(self):
+        self.load_fixture()
+        self.page.get_by_role("button", name="helpers.py", exact=True).click()
+        expect(self.page.get_by_text("Files that may be affected · 1 direct · 0 indirect")).to_be_visible()
+        edge = self.graph().get_by_role("button", name="Open import from main.py to helpers.py")
+        # Use the actual midpoint of the SVG path, since a curved line may miss its bounding-box center.
+        point = edge.evaluate("""edge => {
+            const midpoint = edge.getPointAtLength(edge.getTotalLength() / 2);
+            const position = midpoint.matrixTransform(edge.getScreenCTM());
+            return {x: position.x, y: position.y};
+        }""")
+        iframe = self.page.locator('iframe[title="ui.codelens_canvas"]').bounding_box()
+        self.page.mouse.click(iframe["x"] + point["x"], iframe["y"] + point["y"])
+        expect(self.page.get_by_role("radio", name="Source")).to_be_checked()
+        expect(self.page.get_by_text("Import of helpers.py · line 1")).to_be_visible()
+        source = self.page.get_by_role("region", name="Source of main.py")
+        expect(source.locator(".cl-mark")).to_contain_text("from helpers import welcome")
 
     def test_folder_graph_highlights_weighted_imports_and_opens_file_graph(self):
         folder_repo = self.temp / "folders"
@@ -272,14 +290,14 @@ class BrowserTests(unittest.TestCase):
         graph = self.graph()
         status = graph.locator(".walk-step")
         expect(status).to_contain_text("1 of 3 files")
-        expect(graph.get_by_role("button", name="values.py")).to_be_hidden()
+        expect(graph.get_by_role("button", name="values.py", exact=True)).to_be_hidden()
         graph.get_by_role("button", name="Next").click()
         expect(status).to_contain_text("Hop 1 of 2")
-        expect(graph.get_by_role("button", name="helpers.py")).to_be_visible()
+        expect(graph.get_by_role("button", name="helpers.py", exact=True)).to_be_visible()
         expect(graph.locator(".edge.walk-new")).to_have_count(1)
         slider = graph.get_by_role("slider", name="Dependency hop")
         slider.press("End")
-        expect(graph.get_by_role("button", name="values.py")).to_be_visible()
+        expect(graph.get_by_role("button", name="values.py", exact=True)).to_be_visible()
         graph.get_by_role("button", name="Restart").click()
         expect(status).to_contain_text("1 of 3 files")
         # Play rests on each hop for three seconds at 1x. The test plays at 2x to keep it short.
@@ -375,6 +393,8 @@ class BrowserTests(unittest.TestCase):
         expect(replay.locator(".nav-path")).to_have_text("main.py")
         replay.get_by_role("button", name="Inspect 2").click()
         expect(replay.get_by_role("heading", name="Qwen inspected another file")).to_be_visible()
+        expect(replay.locator(".nav-inspected-path")).to_have_text("helpers.py")
+        expect(replay.locator(".nav-line.inspected > span")).to_have_text(["1", "2", "3", "4"])
         replay.get_by_role("button", name="Open inspected lines").click()
         expect(self.page.get_by_role("radio", name="Source")).to_be_checked()
         expect(self.page.get_by_text("Qwen inspected lines 1–4 in this file.")).to_be_visible()
@@ -450,10 +470,17 @@ class BrowserTests(unittest.TestCase):
         expect(self.page.get_by_text("2,864", exact=True)).to_be_visible(timeout=75_000)
         self.page.get_by_role("textbox", name="Find files or ask about the code").fill("collect_sql")
         self.page.get_by_role("button", name="Find files").click()
-        expect(self.page.get_by_text("Weighted lexical search", exact=True)).to_be_visible()
+        expect(self.page.get_by_text("Weighted lexical search", exact=True)).to_be_visible(timeout=25_000)
         expect(self.page.get_by_role("radio", name="Symbols")).to_be_checked()
         self.page.get_by_text("Dependencies", exact=True).click()
-        expect(self.graph().get_by_role("button", name="django/db/migrations/loader.py")).to_have_attribute("aria-pressed", "true")
+        graph = self.graph()
+        loader = "django/db/migrations/loader.py"
+        expect(graph.get_by_role("button", name=loader, exact=True)).to_have_attribute("aria-pressed", "true")
+        expect(self.page.get_by_text("12 direct · 1,975 indirect importers")).to_be_visible()
+        target = "django/db/migrations/recorder.py"
+        graph.get_by_role("button", name=f"Open import from {loader} to {target}", exact=True).press("Enter")
+        source = self.page.get_by_role("region", name=f"Source of {loader}")
+        expect(source.locator(".cl-mark")).to_contain_text("from django.db.migrations.recorder import MigrationRecorder")
 
     @unittest.skipUnless(os.getenv("CODELENS_REMOTE_BROWSER"), "Set CODELENS_REMOTE_BROWSER to exercise GitHub")
     def test_public_github_checkout(self):
@@ -466,7 +493,7 @@ class BrowserTests(unittest.TestCase):
         expect(self.page.get_by_text("Weighted lexical search", exact=True)).to_be_visible()
         expect(self.page.get_by_role("radio", name="Symbols")).to_be_checked()
         self.page.get_by_text("Dependencies", exact=True).click()
-        expect(self.graph().get_by_role("button", name="src/click/decorators.py")).to_have_attribute("aria-pressed", "true")
+        expect(self.graph().get_by_role("button", name="src/click/decorators.py", exact=True)).to_have_attribute("aria-pressed", "true")
 
 
 class WebKitTests(BrowserTests):

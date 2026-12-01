@@ -41,9 +41,10 @@ def _python(source):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             symbols.append({"name": node.name, "line": node.lineno, "kind": type(node).__name__})
         elif isinstance(node, ast.Import):
-            imports.extend((alias.name, ()) for alias in node.names)
+            imports.extend((alias.name, (), node.lineno, node.end_lineno) for alias in node.names)
         elif isinstance(node, ast.ImportFrom):
-            imports.append(("." * node.level + (node.module or ""), tuple(a.name for a in node.names)))
+            imports.append(("." * node.level + (node.module or ""), tuple(a.name for a in node.names),
+                            node.lineno, node.end_lineno))
     return imports, symbols
 
 
@@ -55,10 +56,14 @@ def _javascript(source):
     for i, token in enumerate(values[:-1]):
         following = values[i + 1]
         if token in {"from", "import"} and matches[i + 1].lastindex == 1:
-            imports.append((following[1:-1], ()))
+            line = bisect_right(line_starts, matches[i].start())
+            last = bisect_right(line_starts, matches[i + 1].end() - 1)
+            imports.append((following[1:-1], (), line, last))
         elif token in {"require", "import"} and following == "(" and i + 2 < len(matches):
             if matches[i + 2].lastindex == 1:
-                imports.append((values[i + 2][1:-1], ()))
+                line = bisect_right(line_starts, matches[i].start())
+                last = bisect_right(line_starts, matches[i + 2].end() - 1)
+                imports.append((values[i + 2][1:-1], (), line, last))
         elif token in JS_DECLARATIONS and re.fullmatch(r"[A-Za-z_$][\w$]*", following):
             symbols.append({"name": following, "line": bisect_right(line_starts, matches[i].start()),
                             "kind": token})
@@ -180,14 +185,14 @@ def index(root, limit=MAX_FILES):
             refs[rel] = imports
             files[rel] = {"path": rel, "language": LANGUAGES[ext], "lines": line_count,
                           "symbols": sorted(symbols, key=lambda s: s["line"]),
-                          "imports": list(dict.fromkeys(name for name, _ in imports)),
+                          "imports": list(dict.fromkeys(name for name, *_ in imports)),
                           "source_data": zlib.compress(blob, level=3)}
 
         if truncated:
             break
 
     roots = [PurePosixPath(name) for name in ("src", ".", "Lib") if (root / name).is_dir()]
-    edges, incoming, outgoing = set(), defaultdict(list), defaultdict(list)
+    import_sites, incoming, outgoing = {}, defaultdict(list), defaultdict(list)
     postings = defaultdict(dict)
     for path, item in files.items():
         package_parent = PurePosixPath(path).parent
@@ -198,9 +203,12 @@ def index(root, limit=MAX_FILES):
                 break
             package_parent = package_parent.parent
         file_roots = roots if package_parent == original_parent else list(dict.fromkeys([package_parent, *roots]))
-        for name, members in refs[path]:
-            edges.update((path, target) for target in _resolve(path, name, members, files, file_roots)
-                         if target != path)
+        for name, members, first, last in refs[path]:
+            for target in _resolve(path, name, members, files, file_roots):
+                if target != path:
+                    edge = (path, target)
+                    site = (first, last)
+                    import_sites[edge] = min(import_sites.get(edge, site), site)
         fields = ((5, PurePosixPath(path).stem), (2, path),
                   (6, " ".join(s["name"] for s in item["symbols"])),
                   (1, " ".join(item["imports"])))
@@ -210,12 +218,13 @@ def index(root, limit=MAX_FILES):
         exact_names = {PurePosixPath(path).stem.casefold()} | {s["name"].casefold() for s in item["symbols"]}
         for name in exact_names:
             postings[f"={name}"][path] = 100
-    edges = sorted(edges)
+    edges = sorted(import_sites)
     for left, right in edges:
         outgoing[left].append(right)
         incoming[right].append(left)
     return {"files": list(files.values()), "by_path": files, "edges": edges, "postings": postings,
-            "incoming": incoming, "outgoing": outgoing, "truncated": truncated, "skipped": dict(skipped),
+            "incoming": incoming, "outgoing": outgoing, "import_sites": import_sites,
+            "truncated": truncated, "skipped": dict(skipped),
             "scanned_bytes": scanned_bytes}
 
 
@@ -294,6 +303,20 @@ def folder_neighborhood(folders, focus, *, depth=1, direction="Both"):
         node["subtitle"] = f"{count:,} {'file' if count == 1 else 'files'}"
     graph["edges"] = [(left, right, folders["weights"][left, right]) for left, right in graph["edges"]]
     return graph
+
+
+def importer_counts(data, focus):
+    """Count distinct direct and indirect importers across the indexed graph."""
+    incoming = data["incoming"]
+    direct = set(incoming.get(focus, ())) - {focus}
+    visited = direct | {focus}
+    pending = list(direct)
+    while pending:
+        for path in incoming.get(pending.pop(), ()):
+            if path not in visited:
+                visited.add(path)
+                pending.append(path)
+    return len(direct), len(visited) - len(direct) - 1
 
 
 def neighborhood(data, focus, *, depth=1, direction="Both", limit=45):

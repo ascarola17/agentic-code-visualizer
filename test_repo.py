@@ -5,7 +5,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from repo_agent import explore
-from repo_index import filesystem_path, folder_index, folder_neighborhood, index, neighborhood, search, source_window
+from repo_index import (filesystem_path, folder_index, folder_neighborhood, importer_counts, index, neighborhood,
+                        search, source_window)
 from repo_source import load_repository
 
 
@@ -26,6 +27,16 @@ class RepoTests(unittest.TestCase):
         data = index(self.root)
         self.assertIn(("main.py", "auth.py"), data["edges"])
         self.assertEqual(search(data, "login")[0]["path"], "auth.py")
+
+    def test_import_sites_and_distinct_importers(self):
+        self.put("main.py", "from helpers import (\n    greet,\n)\nimport helpers\n")
+        self.put("helpers.py", "import main\n")
+        self.put("other.py", "import main\nimport helpers\n")
+        self.put("start.py", "import other\n")
+        data = index(self.root)
+        self.assertEqual(data["import_sites"]["main.py", "helpers.py"], (1, 3))
+        self.assertEqual(data["import_sites"]["helpers.py", "main.py"], (1, 1))
+        self.assertEqual(importer_counts(data, "helpers.py"), (2, 1))
 
     def test_python_src_and_relative_sibling_resolution(self):
         self.put("src/service/__init__.py", "")
@@ -50,6 +61,8 @@ function buildHTTPResponse() {}""")
         data = index(self.root)
         self.assertEqual(data["outgoing"]["src/main.ts"], [
             "src/bar/index.ts", "src/foo.ts", "src/lazy.cts", "src/old.js"])
+        self.assertEqual(data["import_sites"]["src/main.ts", "src/bar/index.ts"], (4, 4))
+        self.assertEqual(data["import_sites"]["src/main.ts", "src/lazy.cts"], (5, 5))
         self.assertEqual(search(data, "build HTTP response")[0]["path"], "src/main.ts")
         self.assertIn("buildHTTPResponse", source_window(data["by_path"]["src/main.ts"], 7)[0])
 

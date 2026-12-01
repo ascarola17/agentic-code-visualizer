@@ -20,7 +20,7 @@ def record_navigation(question, matches, plan, *, exact_path=None):
     }
 
 
-def replay_for_file(record, item):
+def replay_for_file(record, item, by_path=None):
     """Project a shared receipt onto the selected file; preview never implies a model read."""
     path = item["path"]
     rank = record["ranks"].get(path)
@@ -52,8 +52,16 @@ def replay_for_file(record, item):
             inspected |= same_file
             has_lines = event["last"] >= event["first"]
             span = f"lines {event['first']}–{event['last']}" if has_lines else "an empty excerpt"
+            inspected_item = (by_path or {}).get(event["path"], item if same_file else None)
+            preview = None
+            if has_lines and inspected_item and event["last"] <= inspected_item.get("lines", 0):
+                start = event["first"]
+                count = min(9, event["last"] - start + 1)
+                excerpt, _, _ = source_window(inspected_item, start, line_count=count, char_limit=1400)
+                preview = {"start": start, "lines": excerpt.split("\n")}
             steps.append({
                 "label": f"Inspect {round_number}",
+                "preview": preview,
                 "title": "Qwen requested this source window" if same_file else "Qwen inspected another file",
                 "note": (f"Read-only inspection: {event['path']} ({span}). "
                          "Replay keeps the location, not the text sent to the model."),
@@ -61,7 +69,7 @@ def replay_for_file(record, item):
                 if has_lines else None,
             })
         else:
-            by_path = dict(zip(event["candidate_paths"], event["model_inputs"]))
+            candidates = dict(zip(event["candidate_paths"], event["model_inputs"]))
             order = event["paths"]
             refined_rank = order.index(path) + 1 if path in order else None
             details = (f"This file ranked #{refined_rank} in that search." if refined_rank
@@ -70,7 +78,7 @@ def replay_for_file(record, item):
                 "label": f"Search {round_number}",
                 "title": "Qwen refined the search",
                 "note": f"Query: {event['query']}. {details}",
-                "metadata": by_path.get(path),
+                "metadata": candidates.get(path),
             })
     outcome = ("Qwen" if record["source"] == "model" else
                "Weighted search fallback" if record["fallback"] else "Weighted search")

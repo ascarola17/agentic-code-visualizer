@@ -10,7 +10,8 @@ from uuid import uuid4
 import streamlit as st
 
 from repo_agent import explore
-from repo_index import folder_for, folder_index, folder_neighborhood, neighborhood, search, source_window
+from repo_index import (folder_for, folder_index, folder_neighborhood, importer_counts, neighborhood, search,
+                        source_window)
 from repo_source import load_repository
 from repo_replay import record_navigation, replay_for_file
 from ui import (canvas, file_heading, plain_sentence, repository_summary, route_panel, show_heading, source_panel,
@@ -416,6 +417,15 @@ if repository_overview(data)["core"]:
     back_slot.button("Back to overview", type="tertiary", icon=":material/arrow_back:", on_click=back_to_overview,
                      width="stretch")
 
+def open_source_range(location):
+    target, first = location["path"], location["first"]
+    st.session_state[f"source_start:{repo_id}:{target}"] = first
+    st.session_state.update(focus=target, preferred_view="Source", source_inspection=location)
+    st.session_state["focus_revision"] += 1
+    st.session_state["route_revision"] += 1
+    st.rerun()
+
+
 panel, main = st.columns([1, 3.4], gap="medium") if routed else (None, st.container())
 with main:
     left, right = st.columns([3, 2], vertical_alignment="top")
@@ -481,7 +491,10 @@ with main:
             if walkthrough:
                 st.caption("Play to reveal one import hop at a time from the focused file.")
             else:
-                st.caption("Arrows point to imported files. Select a file to refocus.")
+                st.caption("Select an arrow to see its import in Source, or a file to refocus.")
+            direct_count, indirect_count = importer_counts(data, focus)
+            st.caption(f"Files that may be affected · {direct_count:,} direct · {indirect_count:,} indirect "
+                       "importers in the index.")
         if graph["clipped"]:
             st.caption("Graph reached its 45-node or 220-connection limit. Change direction or focus to see more.")
         # One sentence says what the focus is connected to, counted from the index and never written by a model.
@@ -504,8 +517,10 @@ with main:
         if grouped and depth == 1 and max(sum(node["layer"] == side for node in graph["nodes"]) for side in (-1, 1)) > 6:
             # More than six folders on a side fit one column only as name-only cards.
             cards = "compact"
+        import_sites = data.get("import_sites", {})
         if not grouped:
             describe_nodes(data, graph, focus, cards)
+            graph["source_edges"] = [edge for edge in graph["edges"] if edge in import_sites]
         graph_key = f'dependency_canvas:{repo_id}:{st.session_state["focus_revision"]}:{level}:{focus}'
         event = canvas(kind="graph", graph=graph, focus=focus, grouped=grouped, cards=cards,
                        direct=not (walkthrough or depth > 1), walkthrough=walkthrough,
@@ -513,6 +528,12 @@ with main:
         if isinstance(event, dict) and event.get("origin") == focus and event.get("id") != st.session_state.get("graph_event"):
             target = event.get("path")
             st.session_state["graph_event"] = event.get("id")
+            edge = event.get("import_edge")
+            if (isinstance(edge, list) and len(edge) == 2 and all(isinstance(path, str) for path in edge)
+                    and tuple(edge) in graph.get("source_edges", ())):
+                source, imported = edge
+                first, last = import_sites[source, imported]
+                open_source_range({"path": source, "first": first, "last": last, "imported": imported})
             if event.get("expand") in ("imports", "importers"):
                 st.session_state[opened_key] = {*st.session_state.get(opened_key, ()), event["expand"]}
                 st.rerun()
@@ -548,7 +569,7 @@ with main:
         if record is None:
             st.info("Use Find files or Ask Qwen to record a navigation replay.")
         else:
-            replay = replay_for_file(record, item)
+            replay = replay_for_file(record, item, all_paths)
             revision = st.session_state["route_revision"]
             run_id = f"{repo_id}:{revision}:{selection}"
             event = canvas(kind="navigation-replay", replay=replay, run_id=run_id,
@@ -560,12 +581,7 @@ with main:
                     if inspection:
                         target, first, last = inspection["path"], inspection["first"], inspection["last"]
                         if target in all_paths and 1 <= first <= last <= all_paths[target]["lines"]:
-                            st.session_state[f"source_start:{repo_id}:{target}"] = first
-                            st.session_state.update(focus=target, preferred_view="Source",
-                                                    source_inspection=inspection)
-                            st.session_state["focus_revision"] += 1
-                            st.session_state["route_revision"] += 1
-                            st.rerun()
+                            open_source_range(inspection)
     else:
         if item["lines"]:
             jump, browse, shown = st.columns([3, 1, 1.6], vertical_alignment="bottom")
@@ -589,7 +605,12 @@ with main:
             marked_range = None
             if inspection and inspection["path"] == selection:
                 marked_range = inspection["first"], inspection["last"]
-                st.caption(f"Qwen inspected lines {marked_range[0]:,}–{marked_range[1]:,} in this file.")
+                if "imported" in inspection:
+                    start, end = marked_range
+                    span = f"line {start:,}" if start == end else f"lines {start:,}–{end:,}"
+                    st.text(f"Import of {inspection['imported']} · {span}")
+                else:
+                    st.caption(f"Qwen inspected lines {marked_range[0]:,}–{marked_range[1]:,} in this file.")
             source_panel(selection, f'{item["language"]} · {place}', excerpt, first,
                          marked=first in symbols.values(), about=describe_file(data, selection),
                          marked_range=marked_range)
