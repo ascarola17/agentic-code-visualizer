@@ -156,9 +156,40 @@ def connection_sentence(name, uses, used_by, one="file", many="files", shown=4):
     return f"{name} {left} and {right}."
 
 
+def direct_graph(data, focus, direction, opened, keep=8, limit=45, edge_cap=220):
+    """Build the focus file's own graph: its most connected direct neighbours, with the rest of each
+    side folded into one card that reads "N more files". A side listed in `opened` shows all of its files."""
+    busy = lambda path: (-(len(data["incoming"].get(path, ())) + len(data["outgoing"].get(path, ()))), path)
+    sides = {}
+    if direction != "Imported by":
+        sides["imports"] = sorted(data["outgoing"].get(focus, ()), key=busy)
+    if direction != "Imports":
+        sides["importers"] = sorted((path for path in data["incoming"].get(focus, ())
+                                     if path not in sides.get("imports", ())), key=busy)
+    kept = set(sorted((path for members in sides.values() for path in members), key=busy)[:keep])
+    nodes, folded, room, clipped = [{"path": focus, "layer": 0, "hops": 0}], [], limit - 1, False
+    for side, members in sides.items():
+        layer = 1 if side == "imports" else -1
+        visible = (members if side in opened else [path for path in members if path in kept])[:room]
+        room -= len(visible)
+        nodes += [{"path": path, "layer": layer, "hops": 1} for path in visible]
+        if len(members) > len(visible):
+            # An opened side only keeps a card when the graph's size limit cut it short.
+            clipped = clipped or side in opened
+            folded.append({"path": f"//more/{side}", "more": side, "count": len(members) - len(visible),
+                           "layer": layer, "hops": 1, "open": side not in opened})
+    shown = {node["path"] for node in nodes}
+    edges = sorted((path, target) for path in shown for target in data["outgoing"].get(path, ()) if target in shown)
+    edges = edges[:edge_cap] + [(focus, node["path"]) if node["more"] == "imports" else (node["path"], focus)
+                                for node in folded]
+    return {"nodes": nodes + folded, "edges": edges, "clipped": clipped or len(edges) - len(folded) >= edge_cap}
+
+
 def describe_nodes(data, graph, focus, cards):
     """Add the details node cards show, using what the index already holds."""
     for node in graph["nodes"]:
+        if "more" in node:
+            continue
         item = data["by_path"][node["path"]]
         node.update(language=item["language"], lines=item["lines"], declarations=len(item["symbols"]))
         if cards != "rich":
@@ -311,7 +342,12 @@ with main:
                       on_click=lambda: st.session_state.update({level_key: "Files"}))
         else:
             focus = selection
-            graph = neighborhood(data, focus, direction=direction, depth=depth)
+            opened_key = f"graph_opened:{repo_id}:{focus}"
+            if walkthrough or depth > 1:
+                graph = neighborhood(data, focus, direction=direction, depth=depth)
+            else:
+                # At depth 1 the graph starts small. Raising Depth shows the whole neighbourhood as before.
+                graph = direct_graph(data, focus, direction, st.session_state.get(opened_key, ()))
             if walkthrough:
                 st.caption("Play to reveal one import hop at a time from the focused file.")
             else:
@@ -333,16 +369,20 @@ with main:
                                                [names[path] for path in used_by]))
         # Detailed cards suit up to eight nodes. Larger graphs, walkthroughs and folders show a name and
         # place, and crowded graphs fall back to name-only cards.
-        size = len(graph["nodes"])
+        size = sum("more" not in node for node in graph["nodes"])
         cards = "compact" if size > 12 else "simple" if grouped or walkthrough or size > 8 else "rich"
         if not grouped:
             describe_nodes(data, graph, focus, cards)
         graph_key = f'dependency_canvas:{repo_id}:{st.session_state["focus_revision"]}:{level}:{focus}'
         event = canvas(kind="graph", graph=graph, focus=focus, grouped=grouped, cards=cards,
-                       walkthrough=walkthrough, key=graph_key, default=None)
+                       direct=not (grouped or walkthrough or depth > 1), walkthrough=walkthrough,
+                       key=graph_key, default=None)
         if isinstance(event, dict) and event.get("origin") == focus and event.get("id") != st.session_state.get("graph_event"):
             target = event.get("path")
             st.session_state["graph_event"] = event.get("id")
+            if not grouped and event.get("expand") in ("imports", "importers"):
+                st.session_state[opened_key] = {*st.session_state.get(opened_key, ()), event["expand"]}
+                st.rerun()
             if event.get("view") in views:
                 line = event.get("line")
                 if event["view"] == "Source" and type(line) is int and 1 <= line <= item["lines"]:

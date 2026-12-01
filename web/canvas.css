@@ -110,6 +110,13 @@ input[type="range"]:focus-visible {outline-offset:3px;}
 .card-actions .solid:hover {background:#fff;}
 .focus-shell button:focus-visible,.focus-shell .node:focus-visible {outline-color:#fff;}
 
+/* A card standing for the files folded out of one side */
+.shell.more {border-style:dashed; border-color:rgba(255,255,255,.22); background:rgba(12,13,14,.4);}
+.shell.shell.more .face {flex-direction:column; align-items:flex-start; justify-content:center; gap:2px; padding:0 14px;
+  border-style:dashed; border-color:rgba(255,255,255,.28); background:rgba(255,255,255,.03); box-shadow:none;}
+.shell.more .name {font:500 13px/18px Urbanist,sans-serif; color:var(--ink);}
+.shell.more [aria-disabled="true"] {cursor:default;}
+
 /* Name-and-place cards for walkthroughs and folders */
 .shell.simple {border-radius:21px;}
 .shell.simple .face {flex-direction:row; align-items:center; gap:12px; padding:0 14px; border-radius:15px;}

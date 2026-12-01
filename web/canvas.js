@@ -46,7 +46,7 @@ const aboutRows = (text, perLine) => !text ? 0 : text.length > perLine ? 2 : 1;
 
 // Layered left-to-right layout: every import points from one column to a column further right.
 // Returns each node's box and a function that draws the link between two nodes.
-function layoutGraph(graph, focus, sizeOf, metrics) {
+function layoutGraph(graph, focus, sizeOf, metrics, direct) {
   const paths = graph.nodes.map(node => node.path);
   const edges = graph.edges.filter(([source, target]) => source !== target);
   const key = (source, target) => source + "\n" + target;
@@ -68,6 +68,9 @@ function layoutGraph(graph, focus, sizeOf, metrics) {
   const after = new Map(), waiting = new Map(paths.map(path => [path, 0]));
   for (const [source, target] of edges) {
     if (cyclic.has(key(source, target))) continue;
+    // A graph of only the focus and its direct neighbours keeps them in one column a side: files that
+    // use it, the focus, files it uses. Links between the neighbours are drawn but do not move them.
+    if (direct && source !== focus && target !== focus) continue;
     group(after, source, target);
     waiting.set(target, waiting.get(target) + 1);
   }
@@ -219,14 +222,17 @@ function layoutGraph(graph, focus, sizeOf, metrics) {
   return {boxes, route, top, bottom, left: -40, right: edge - metrics.gapX + 80};
 }
 
-function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple"}) {
+function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", direct = false}) {
   const board = element("section", "board", root);
   const toolbar = element("div", "graphbar", board);
   element("strong", "", toolbar, walkthrough ? "Dependency walkthrough" : grouped ? "Folder dependency graph" : "File dependency graph");
   const unit = grouped ? "folder" : "file";
   const connections = grouped ? "connection" : "import";
   const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
-  element("span", "", toolbar, plural(graph.nodes.length, unit) + " · " + plural(graph.edges.length, connections));
+  // Cards that stand for folded files are not files or imports themselves, so the counts leave them out.
+  const folded = new Set(graph.nodes.filter(node => node.more).map(node => node.path));
+  element("span", "", toolbar, plural(graph.nodes.length - folded.size, unit) + " · " +
+    plural(graph.edges.filter(([source, target]) => !folded.has(source) && !folded.has(target)).length, connections));
   const actions = element("div", "graph-actions", toolbar);
   button(actions, "−", () => zoom(.8), "Zoom out").setAttribute("aria-label", "Zoom out");
   button(actions, "+", () => zoom(1.25), "Zoom in").setAttribute("aria-label", "Zoom in");
@@ -256,6 +262,7 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple"})
   const metrics = CARD[kind];
   const sizeOf = node => {
     const isFocus = node.path === focus;
+    if (node.more) return kind === "compact" ? [196, 40] : kind === "simple" ? [210, 60] : [230, 64];
     if (kind === "compact") return isFocus ? [216, 46] : [196, 40];
     if (kind === "simple") return isFocus ? [236, 112] : [210, 72];
     const lines = node.preview?.lines.length || 0;
@@ -265,7 +272,7 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple"})
     return [230, 133 + (rows ? 9 + rows * 23 + (rows - 1) * TAG_GAP : 0) + (about ? 9 + about * ABOUT_LINE : 0)];
   };
 
-  const {boxes, route, top, bottom, left, right} = layoutGraph(graph, focus, sizeOf, metrics);
+  const {boxes, route, top, bottom, left, right} = layoutGraph(graph, focus, sizeOf, metrics, direct);
 
   const links = [], nodeElements = new Map();
   let hovered = null, keyboard = null;
@@ -324,10 +331,11 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple"})
     id: Date.now().toString() + Math.random().toString()}, dataType: "json"});
   for (const node of graph.nodes) {
     const {path} = node, box = boxes.get(path), isFocus = path === focus;
-    const accessibleName = grouped && path === "." ? "Repository root" : path;
+    const moreText = node.more ? node.count.toLocaleString() + (node.count === 1 ? " more file" : " more files") : "";
+    const accessibleName = node.more ? moreText : grouped && path === "." ? "Repository root" : path;
     const name = grouped ? node.label || path : basename(path);
     const where = grouped ? node.subtitle || "" : dirname(path) || "Repository root";
-    const shell = element("div", "shell " + kind + (isFocus ? " focus-shell" : box.layer < 0 ? " up" : box.layer > 0 ? " down" : ""), layer);
+    const shell = element("div", "shell " + kind + (node.more ? " more" : "") + (isFocus ? " focus-shell" : box.layer < 0 ? " up" : box.layer > 0 ? " down" : ""), layer);
     Object.assign(shell.style, {left: box.x - box.w / 2 + "px", top: box.y - box.h / 2 + "px",
       width: box.w + "px", height: box.h + "px"});
     const face = element("div", "face", shell);
@@ -339,7 +347,14 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple"})
       title: accessibleName}).forEach(([key, value]) => control.setAttribute(key, value));
     nodeElements.set(path, {shell, control});
 
-    if (kind === "compact") {
+    if (node.more) {
+      // Stands for the files left out of this side. Selecting it shows them.
+      control.removeAttribute("aria-pressed");
+      if (!node.open) control.setAttribute("aria-disabled", "true");
+      element("span", "name", face, moreText);
+      if (kind !== "compact") element("span", "where", face, !node.open ? "Change the focus to see them" :
+        node.more === "imports" ? "Show the other files this one uses" : "Show the other files that use this one");
+    } else if (kind === "compact") {
       element("i", "dot", face);
       element("span", "name", face, name);
     } else if (kind === "simple") {
@@ -411,7 +426,10 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple"})
         draw();
       }
     });
-    const select = () => { if (!isFocus) follow({path}); };
+    const select = () => {
+      if (node.more) { if (node.open) follow({expand: node.more}); }
+      else if (!isFocus) follow({path});
+    };
     control.addEventListener("click", select);
     control.addEventListener("keydown", event => {
       if (event.target !== control) return;
