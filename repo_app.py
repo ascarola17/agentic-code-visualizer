@@ -18,10 +18,18 @@ from ui import canvas, decision_status, header
 JS_NAMED_IMPORT = re.compile(r"""import\s*(?:type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']""")
 
 
+# Test hooks that say nothing about what a file is for.
+UNINFORMATIVE = {"setUp", "tearDown", "setUpClass", "tearDownClass"}
+
+
+def source_text(item):
+    return zlib.decompress(item["source_data"]).decode("utf-8-sig", errors="replace")
+
+
 def imported_names(item):
     """Map each imported module's last name to the names this file takes from it."""
     used = defaultdict(set)
-    source = zlib.decompress(item["source_data"]).decode("utf-8-sig", errors="replace")
+    source = source_text(item)
     if item["language"] != "Python":
         for names, module in JS_NAMED_IMPORT.findall(source):
             used[PurePosixPath(module).stem].update(name.split(" as ")[0].strip() for name in names.split(","))
@@ -43,8 +51,30 @@ def imported_names(item):
     return used
 
 
+def declaration_spans(item):
+    """Give the line count of each declaration, keyed by its name and first line."""
+    spans = {}
+    if item["language"] == "Python":
+        try:
+            for node in ast.walk(ast.parse(source_text(item))):
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                    spans[node.name, node.lineno] = (node.end_lineno or node.lineno) - node.lineno + 1
+            return spans
+        except (SyntaxError, RecursionError, ValueError):
+            spans.clear()
+    # Without a syntax tree, a declaration is taken to run until the next one starts.
+    symbols = item["symbols"]
+    for symbol, following in zip(symbols, [*symbols[1:], {"line": item["lines"] + 1}]):
+        spans[symbol["name"], symbol["line"]] = max(1, following["line"] - symbol["line"])
+    return spans
+
+
 def ranked_symbols(data, path):
-    """List a file's public declarations, putting those other indexed files import by name first."""
+    """List a file's public declarations, most telling first.
+
+    Names other indexed files import come first. The rest follow with a declaration named after the
+    file ahead of the others, and longer declarations ahead of shorter ones.
+    """
     ranked = data.setdefault("ranked_symbols", {})
     if path not in ranked:
         parsed = data.setdefault("imported_names", {})
@@ -57,10 +87,14 @@ def ranked_symbols(data, path):
             uses.update(parsed[importer].get(stem, ()))
         public = {}
         for symbol in data["by_path"][path]["symbols"]:
-            if not symbol["name"].startswith("_"):
+            if not symbol["name"].startswith("_") and symbol["name"] not in UNINFORMATIVE:
                 public.setdefault(symbol["name"], symbol)
-        ranked[path] = sorted(({**symbol, "uses": uses[symbol["name"]]} for symbol in public.values()),
-                              key=lambda symbol: (-symbol["uses"], symbol["line"]))
+        spans = declaration_spans(data["by_path"][path])
+        plain = lambda name: name.replace("_", "").casefold()
+        ranked[path] = sorted(
+            ({**symbol, "uses": uses[symbol["name"]]} for symbol in public.values()),
+            key=lambda symbol: (-symbol["uses"], plain(symbol["name"]) != plain(stem),
+                                -spans.get((symbol["name"], symbol["line"]), 1), symbol["line"]))
     return ranked[path]
 
 
@@ -74,9 +108,8 @@ def describe_nodes(data, graph, focus, cards):
         ranked = ranked_symbols(data, node["path"])
         node["names"] = [symbol["name"] for symbol in ranked[:2]]
         if node["path"] == focus:
-            # The preview opens at the declaration other files import most, else at the first one.
-            first = (ranked[0]["line"] if ranked and ranked[0]["uses"] else
-                     item["symbols"][0]["line"] if item["symbols"] else 1)
+            # The preview opens at the top-ranked declaration, else at the first one of any kind.
+            first = ranked[0]["line"] if ranked else item["symbols"][0]["line"] if item["symbols"] else 1
             excerpt = source_window(item, first, line_count=7, char_limit=900)[0] if item["lines"] else ""
             node.update(preview={"first": first, "lines": [line[:120] for line in excerpt.split("\n")] if excerpt else []},
                         imports=len(data["outgoing"].get(focus, ())),
