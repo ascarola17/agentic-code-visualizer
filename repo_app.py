@@ -223,8 +223,10 @@ if view == "Dependencies":
             st.caption("Arrows point to imported files. Select a file to refocus.")
     if graph["clipped"]:
         st.caption("Graph reached its 45-node or 220-connection limit. Change direction or focus to see more.")
-    # Crowded graphs fall back to name-only cards. Walkthroughs and folders show a name and place.
-    cards = "compact" if len(graph["nodes"]) > 12 else "simple" if grouped or walkthrough else "rich"
+    # Detailed cards suit up to eight nodes. Larger graphs, walkthroughs and folders show a name and
+    # place, and crowded graphs fall back to name-only cards.
+    size = len(graph["nodes"])
+    cards = "compact" if size > 12 else "simple" if grouped or walkthrough or size > 8 else "rich"
     if not grouped:
         describe_nodes(data, graph, focus, cards)
     graph_key = f'dependency_canvas:{repo_id}:{st.session_state["focus_revision"]}:{level}:{focus}'
