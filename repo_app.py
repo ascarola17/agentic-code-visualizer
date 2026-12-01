@@ -12,7 +12,7 @@ import streamlit as st
 from repo_agent import explore
 from repo_index import JS, folder_for, folder_index, folder_neighborhood, neighborhood, search, source_window
 from repo_source import load_repository
-from ui import canvas, decision_status, header, repository_summary
+from ui import canvas, header, repository_summary, route_panel
 
 
 JS_NAMED_IMPORT = re.compile(r"""import\s*(?:type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']""")
@@ -199,13 +199,11 @@ route = st.session_state.get("route")
 choices = []
 if route:
     query, plan, matches = route
-    if plan["paths"]:
-        decision_status(plan, "weighted lexical search")
-        if plan["source"] == "model":
-            st.caption("Qwen route · " + " → ".join(plan["paths"]))
-    elif not matches:
-        st.info(f"No indexed paths or symbols matched “{query}”.")
     choices = plan["paths"] + [item["path"] for item in matches]
+    if not choices:
+        st.info(f"No indexed paths or symbols matched “{query}”.")
+# A route with results gets a panel to the left of the file views.
+routed = bool(choices)
 all_paths = data["by_path"]
 with st.expander("Browse indexed files"):
     page_size = 100
@@ -220,101 +218,109 @@ current = st.session_state.get("focus")
 if current in all_paths and current not in choices:
     choices.insert(0, current)
 
-left, right = st.columns([3, 2], vertical_alignment="bottom")
-with left:
-    selection = st.selectbox("Focus file", choices, index=choices.index(current) if current in choices else 0,
-                             key=f'focus_picker:{repo_id}:{st.session_state["focus_revision"]}')
-with right:
-    views = ["Dependencies", "Symbols", "Source"]
-    view = st.radio("File view", views, index=views.index(st.session_state.get("preferred_view", "Dependencies")),
-                    key=f'view:{repo_id}:{st.session_state["route_revision"]}', horizontal=True)
-st.session_state["focus"] = selection
-item = all_paths[selection]
+panel, main = st.columns([1, 3.4], gap="medium") if routed else (None, st.container())
+with main:
+    left, right = st.columns([3, 2], vertical_alignment="bottom")
+    with left:
+        selection = st.selectbox("Focus file", choices, index=choices.index(current) if current in choices else 0,
+                                 key=f'focus_picker:{repo_id}:{st.session_state["focus_revision"]}')
+    with right:
+        views = ["Dependencies", "Symbols", "Source"]
+        view = st.radio("File view", views, index=views.index(st.session_state.get("preferred_view", "Dependencies")),
+                        key=f'view:{repo_id}:{st.session_state["route_revision"]}', horizontal=True)
+    st.session_state["focus"] = selection
+    item = all_paths[selection]
 
-if view == "Dependencies":
-    a, b, c = st.columns([2, 1, 2], vertical_alignment="bottom")
-    direction = a.selectbox("Direction", ["Both", "Imports", "Imported by"])
-    level_key = f"graph_level:{repo_id}"
-    level = c.radio("Graph level", ["Files", "Folders", "Walkthrough"], key=level_key, horizontal=True)
-    grouped = level == "Folders"
-    walkthrough = level == "Walkthrough"
-    depth = b.selectbox("Depth", [1, 2, 3], index=1 if walkthrough else 0, key=f"graph_depth:{repo_id}:{level}")
-    if grouped:
-        if "folder_index" not in data:
-            data["folder_index"] = folder_index(data)
-        folders = data["folder_index"]
-        focus = folder_for(selection)
-        by_node = folders["by_path"]
-        graph = folder_neighborhood(folders, focus, direction=direction, depth=depth)
-        st.caption("Arrows combine imports between folders. Select a folder to refocus.")
-        st.button("Open file graph for this folder",
-                  on_click=lambda: st.session_state.update({level_key: "Files"}))
-    else:
-        focus = selection
-        graph = neighborhood(data, focus, direction=direction, depth=depth)
-        if walkthrough:
-            st.caption("Play to reveal one import hop at a time from the focused file.")
+    if view == "Dependencies":
+        a, b, c = st.columns([2, 1, 2], vertical_alignment="bottom")
+        direction = a.selectbox("Direction", ["Both", "Imports", "Imported by"])
+        level_key = f"graph_level:{repo_id}"
+        level = c.radio("Graph level", ["Files", "Folders", "Walkthrough"], key=level_key, horizontal=True)
+        grouped = level == "Folders"
+        walkthrough = level == "Walkthrough"
+        depth = b.selectbox("Depth", [1, 2, 3], index=1 if walkthrough else 0, key=f"graph_depth:{repo_id}:{level}")
+        if grouped:
+            if "folder_index" not in data:
+                data["folder_index"] = folder_index(data)
+            folders = data["folder_index"]
+            focus = folder_for(selection)
+            by_node = folders["by_path"]
+            graph = folder_neighborhood(folders, focus, direction=direction, depth=depth)
+            st.caption("Arrows combine imports between folders. Select a folder to refocus.")
+            st.button("Open file graph for this folder",
+                      on_click=lambda: st.session_state.update({level_key: "Files"}))
         else:
-            st.caption("Arrows point to imported files. Select a file to refocus.")
-    if graph["clipped"]:
-        st.caption("Graph reached its 45-node or 220-connection limit. Change direction or focus to see more.")
-    # Detailed cards suit up to eight nodes. Larger graphs, walkthroughs and folders show a name and
-    # place, and crowded graphs fall back to name-only cards.
-    size = len(graph["nodes"])
-    cards = "compact" if size > 12 else "simple" if grouped or walkthrough or size > 8 else "rich"
-    if not grouped:
-        describe_nodes(data, graph, focus, cards)
-    graph_key = f'dependency_canvas:{repo_id}:{st.session_state["focus_revision"]}:{level}:{focus}'
-    event = canvas(kind="graph", graph=graph, focus=focus, grouped=grouped, cards=cards,
-                   walkthrough=walkthrough, key=graph_key, default=None)
-    if isinstance(event, dict) and event.get("origin") == focus and event.get("id") != st.session_state.get("graph_event"):
-        target = event.get("path")
-        st.session_state["graph_event"] = event.get("id")
-        if event.get("view") in views:
-            line = event.get("line")
-            if event["view"] == "Source" and type(line) is int and 1 <= line <= item["lines"]:
-                # Open the source where the focus card's preview starts.
-                st.session_state[f"source_start:{repo_id}:{selection}"] = line
-            st.session_state["preferred_view"] = event["view"]
-            st.session_state["route_revision"] += 1
-            st.rerun()
-        if isinstance(target, str) and target != focus and any(node["path"] == target for node in graph["nodes"]):
-            st.session_state["focus"] = by_node[target] if grouped else target
-            st.session_state["focus_revision"] += 1
-            st.rerun()
-    with st.expander("Declared imports", expanded=False):
-        if item["imports"]:
-            st.code("\n".join(item["imports"]), language=None)
+            focus = selection
+            graph = neighborhood(data, focus, direction=direction, depth=depth)
+            if walkthrough:
+                st.caption("Play to reveal one import hop at a time from the focused file.")
+            else:
+                st.caption("Arrows point to imported files. Select a file to refocus.")
+        if graph["clipped"]:
+            st.caption("Graph reached its 45-node or 220-connection limit. Change direction or focus to see more.")
+        # Detailed cards suit up to eight nodes. Larger graphs, walkthroughs and folders show a name and
+        # place, and crowded graphs fall back to name-only cards.
+        size = len(graph["nodes"])
+        cards = "compact" if size > 12 else "simple" if grouped or walkthrough or size > 8 else "rich"
+        if not grouped:
+            describe_nodes(data, graph, focus, cards)
+        graph_key = f'dependency_canvas:{repo_id}:{st.session_state["focus_revision"]}:{level}:{focus}'
+        event = canvas(kind="graph", graph=graph, focus=focus, grouped=grouped, cards=cards,
+                       walkthrough=walkthrough, key=graph_key, default=None)
+        if isinstance(event, dict) and event.get("origin") == focus and event.get("id") != st.session_state.get("graph_event"):
+            target = event.get("path")
+            st.session_state["graph_event"] = event.get("id")
+            if event.get("view") in views:
+                line = event.get("line")
+                if event["view"] == "Source" and type(line) is int and 1 <= line <= item["lines"]:
+                    # Open the source where the focus card's preview starts.
+                    st.session_state[f"source_start:{repo_id}:{selection}"] = line
+                st.session_state["preferred_view"] = event["view"]
+                st.session_state["route_revision"] += 1
+                st.rerun()
+            if isinstance(target, str) and target != focus and any(node["path"] == target for node in graph["nodes"]):
+                st.session_state["focus"] = by_node[target] if grouped else target
+                st.session_state["focus_revision"] += 1
+                st.rerun()
+        with st.expander("Declared imports", expanded=False):
+            if item["imports"]:
+                st.code("\n".join(item["imports"]), language=None)
+            else:
+                st.caption("No imports were recorded for this file.")
+    elif view == "Symbols":
+        if item["symbols"]:
+            st.dataframe(item["symbols"], hide_index=True, width="stretch", column_order=["line", "name", "kind"])
         else:
-            st.caption("No imports were recorded for this file.")
-elif view == "Symbols":
-    if item["symbols"]:
-        st.dataframe(item["symbols"], hide_index=True, width="stretch", column_order=["line", "name", "kind"])
+            st.info("No declarations were recorded for this file.")
     else:
-        st.info("No declarations were recorded for this file.")
-else:
-    if item["lines"]:
-        browse, jump = st.columns([1, 3])
-        key = f"source_start:{repo_id}:{selection}"
-        symbols = {f'{symbol["name"]} · line {symbol["line"]}': symbol["line"]
-                   for symbol in item["symbols"]}
-        if symbols:
-            def jump_to_symbol():
-                target = st.session_state[f"source_jump:{repo_id}:{selection}"]
-                if target in symbols:
-                    st.session_state[key] = symbols[target]
+        if item["lines"]:
+            browse, jump = st.columns([1, 3])
+            key = f"source_start:{repo_id}:{selection}"
+            symbols = {f'{symbol["name"]} · line {symbol["line"]}': symbol["line"]
+                       for symbol in item["symbols"]}
+            if symbols:
+                def jump_to_symbol():
+                    target = st.session_state[f"source_jump:{repo_id}:{selection}"]
+                    if target in symbols:
+                        st.session_state[key] = symbols[target]
 
-            jump.selectbox("Jump to a declaration", list(symbols), index=None, placeholder="Choose a symbol",
-                           key=f"source_jump:{repo_id}:{selection}", on_change=jump_to_symbol)
-        first = browse.number_input("First source line", min_value=1, max_value=item["lines"],
-                                    step=1, key=key)
-        excerpt, last, clipped = source_window(item, first)
-        st.caption(f'Lines {first:,}–{last:,} of {item["lines"]:,}' +
-                   (" · character limit reached" if clipped else ""))
-        extension = PurePosixPath(selection).suffix.casefold()
-        lang = ("python" if extension in {".py", ".pyi"} else
-                "typescript" if extension in {".ts", ".tsx", ".mts", ".cts"} else
-                "javascript" if extension in JS else "text")
-        st.code(excerpt or " ", language=lang, wrap_lines=True)
-    else:
-        st.info("This file is empty.")
+                jump.selectbox("Jump to a declaration", list(symbols), index=None, placeholder="Choose a symbol",
+                               key=f"source_jump:{repo_id}:{selection}", on_change=jump_to_symbol)
+            first = browse.number_input("First source line", min_value=1, max_value=item["lines"],
+                                        step=1, key=key)
+            excerpt, last, clipped = source_window(item, first)
+            st.caption(f'Lines {first:,}–{last:,} of {item["lines"]:,}' +
+                       (" · character limit reached" if clipped else ""))
+            extension = PurePosixPath(selection).suffix.casefold()
+            lang = ("python" if extension in {".py", ".pyi"} else
+                    "typescript" if extension in {".ts", ".tsx", ".mts", ".cts"} else
+                    "javascript" if extension in JS else "text")
+            st.code(excerpt or " ", language=lang, wrap_lines=True)
+        else:
+            st.info("This file is empty.")
+
+if routed:
+    with panel:
+        if plan.get("reason"):
+            st.warning(f'{plan["reason"]} Using weighted lexical search.')
+        route_panel(plan, [match["path"] for match in matches], selection)

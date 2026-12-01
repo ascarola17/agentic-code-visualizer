@@ -26,7 +26,7 @@
     radial-gradient(620px 420px at 92% 8%, rgba(255,255,255,.07), transparent 70%);
   background-size: 24px 24px, 100% 100%, 100% 100%, 100% 100%;
 }
-[data-testid="stMainBlockContainer"] {max-width: 1320px; padding-top: 4.4rem; padding-bottom: 4rem;}
+[data-testid="stMainBlockContainer"] {max-width: 1640px; padding: 4.4rem 2.5rem 4rem;}
 [data-testid="stHeader"] {background: rgba(4,4,5,.72); backdrop-filter: blur(14px) saturate(160%);
   -webkit-backdrop-filter: blur(14px) saturate(160%); border-bottom: 1px solid rgba(255,255,255,.06);}
 
@@ -52,6 +52,30 @@
 .cl-repo p {display: flex; flex-wrap: wrap; gap: .3rem 1.15rem; margin: 0; font-size: .9rem; font-weight: 300;
   color: var(--cl-muted);}
 .cl-repo b {color: var(--cl-text); font-weight: 500;}
+
+/* Route panel */
+.cl-route {display: flex; flex-direction: column; gap: 14px; padding: 18px 12px 14px; border-radius: 24px;
+  border: 1px solid var(--cl-line); background: var(--cl-glass); box-shadow: var(--cl-glass-shadow);
+  backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);}
+.cl-route header {display: flex; flex-direction: column; gap: 2px; padding: 0 8px;}
+.cl-route header strong {font-size: 1.19rem; font-weight: 400;}
+.cl-route header span, .cl-route-note {font-size: .82rem; font-weight: 300; color: var(--cl-muted);}
+.cl-route p {margin: 0; padding: 0 8px;}
+.cl-route ol {list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column;}
+.cl-route li {display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: 12px;
+  border: 1px solid transparent; margin: 0;}
+.cl-route li span {flex: 0 0 16px; font-size: .82rem; font-weight: 300; color: #8e8e93;}
+.cl-route li code {flex: 1 1 auto; min-width: 0; padding: 0; background: none; color: var(--cl-soft);
+  font: 500 .8rem var(--cl-mono); overflow-wrap: anywhere;}
+.cl-route li em {flex: none; font-style: normal; font-size: .75rem; color: var(--cl-accent);}
+.cl-route-files li {padding: 10px 12px;}
+.cl-route-files li code {color: var(--cl-text);}
+.cl-route li.cl-current {border-color: rgba(121,241,129,.28); background: rgba(121,241,129,.08);}
+.cl-route-view {display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: .82rem; font-weight: 300;
+  color: var(--cl-muted);}
+.cl-route-view span {padding: 4px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.16);
+  background: rgba(255,255,255,.08); font-size: .88rem; font-weight: 400; color: var(--cl-text);}
+.cl-route hr {height: 1px; margin: 0; border: 0; background: var(--cl-line-soft);}
 
 /* Glass surfaces */
 .cl-empty, [data-testid="stExpander"] > details {
@@ -117,7 +141,7 @@ iframe[title="ui.codelens_canvas"] {color-scheme: dark;}
 /* Alerts */
 [data-testid="stAlertContainer"] {border-radius: 14px; border: 1px solid var(--cl-line);}
 
-@media (max-width: 640px) {[data-testid="stMainBlockContainer"] {padding-top: 3.6rem;}}
+@media (max-width: 640px) {[data-testid="stMainBlockContainer"] {padding: 3.6rem 1rem 3rem;}}
 @media (prefers-reduced-motion: reduce) {
   [data-testid="stApp"] *, [data-testid="stApp"] *::before, [data-testid="stApp"] *::after {
     animation: none !important; transition: none !important; scroll-behavior: auto !important;}
