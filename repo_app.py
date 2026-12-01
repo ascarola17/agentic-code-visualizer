@@ -369,7 +369,7 @@ if overview and overview["core"]:
 
 panel, main = st.columns([1, 3.4], gap="medium") if routed else (None, st.container())
 with main:
-    left, right = st.columns([3, 2], vertical_alignment="bottom")
+    left, right = st.columns([3, 2], vertical_alignment="top")
     with left:
         selection = st.selectbox("Focus file", choices, index=choices.index(current) if current in choices else 0,
                                  key=f'focus_picker:{repo_id}:{st.session_state["focus_revision"]}')
@@ -377,6 +377,7 @@ with main:
         views = ["Dependencies", "Symbols", "Source"]
         view = st.radio("File view", views, index=views.index(st.session_state.get("preferred_view", "Dependencies")),
                         key=f'view:{repo_id}:{st.session_state["route_revision"]}', horizontal=True)
+        st.caption("Dependencies: links. Symbols: declarations. Source: code.")
     st.session_state["focus"] = selection
     # Reading a file is step two. Its connections are step three.
     show_steps(guide, 3 if view == "Dependencies" else 2)
@@ -384,13 +385,16 @@ with main:
     place = folder_for(selection) if "/" in selection else "Repository root"
 
     if view == "Dependencies":
-        a, b, c = st.columns([2, 1, 2], vertical_alignment="bottom")
+        a, b, c = st.columns([2, 1, 2], vertical_alignment="top")
         direction = a.selectbox("Direction", ["Both", "Imports", "Imported by"])
+        a.caption("Imports: files this one uses. Imported by: files that use this one.")
         level_key = f"graph_level:{repo_id}"
         level = c.radio("Graph level", ["Files", "Folders", "Walkthrough"], key=level_key, horizontal=True)
+        c.caption("One card per file, per folder, or one step at a time.")
         grouped = level == "Folders"
         walkthrough = level == "Walkthrough"
         depth = b.selectbox("Depth", [1, 2, 3], index=1 if walkthrough else 0, key=f"graph_depth:{repo_id}:{level}")
+        b.caption("Steps out from this file.")
         if grouped:
             if "folder_index" not in data:
                 data["folder_index"] = folder_index(data)

@@ -147,7 +147,8 @@ div ul.cl-folders {list-style: none; margin: .2rem 0 0; padding: 0; display: fle
 
 /* Labels and helper text */
 [data-testid="stWidgetLabel"] p {font-size: .82rem; font-weight: 300; color: var(--cl-muted);}
-[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {color: var(--cl-muted); font-weight: 300;}
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {color: var(--cl-muted); font-weight: 300;
+  font-size: .8rem;}
 
 /* Inputs */
 [data-testid="stTextInputRootElement"], [data-testid="stNumberInputContainer"],
