@@ -64,10 +64,14 @@ def start_here(overview, open_file, ask):
                            for folder, count in overview["folders"])
             st.html(f'<h4>What\'s in this repository</h4><ul class="cl-folders">{rows}</ul>')
         with st.container(key="start_begin"):
-            st.html("<h4>Where it starts</h4><p>Files that use others but that nothing else imports, leaving out tests.</p>")
+            st.html("<h4>Where it starts</h4><p>Files that use others but that nothing else imports, leaving out "
+                    "examples, docs, tests and benchmarks.</p>")
             files("begin", overview["starts"], lambda count: f"uses {plural(count, 'file', 'files')}")
-            if not overview["starts"]:
-                st.caption("Every file here is imported by another.")
+            package = overview["main_package"]
+            if package:
+                st.html('<p class="cl-package">No file outside the examples, docs, tests and benchmarks starts on its '
+                        f'own. The main package is <code>{escape(package["folder"])}</code>, with '
+                        f'{plural(package["count"], "file", "files")}.</p>')
             if overview["more_starts"]:
                 st.caption(f'and {overview["more_starts"]:,} more')
     with right:
@@ -75,7 +79,9 @@ def start_here(overview, open_file, ask):
             st.html("<h4>Core files</h4><p>The files the most other files import.</p>")
             files("core", overview["core"], lambda count: f"used by {plural(count, 'file', 'files')}")
         with st.container(key="start_questions"):
-            st.html("<h4>Try a question</h4><p>Each one fills the question box. Then choose Find files or Ask Qwen.</p>")
+            st.html("<h4>Try a question</h4><p>Each one fills the question box. Then choose Find files or Ask Qwen.</p>"
+                    if overview["questions"] else "<h4>Try a question</h4><p>The core files declare no public names "
+                    "to ask about.</p>")
             for number, question in enumerate(overview["questions"]):
                 st.button(literal(question), key=f"start_question_{number}", on_click=ask, args=(question,),
                           width="stretch")

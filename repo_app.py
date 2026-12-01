@@ -49,8 +49,19 @@ def leading_comment(source):
     return "\n".join(line for line in lines if line and not COMMENT_NOISE.search(line))
 
 
+def first_sentence(text, limit=140):
+    """Return the opening sentence of a docstring or comment, with its wrapped lines joined."""
+    paragraph = []
+    for line in text.strip().splitlines():
+        if not line.strip():
+            break
+        paragraph.append(line.strip())
+    sentence = re.split(r"(?<=[.!?])\s", " ".join(paragraph), maxsplit=1)[0]
+    return sentence if len(sentence) <= limit else sentence[:limit].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+
+
 def describe_file(data, path):
-    """Return the first line a file's author wrote about it, or nothing. It is never generated."""
+    """Return the first sentence a file's author wrote about it, or nothing. It is never generated."""
     known = data.setdefault("descriptions", {})
     if path not in known:
         item, text = data["by_path"][path], ""
@@ -61,7 +72,7 @@ def describe_file(data, path):
                 text = ""
         elif item["language"] == "JavaScript / TypeScript":
             text = leading_comment(source_text(item))
-        known[path] = next((line.strip() for line in text.splitlines() if line.strip()), "")[:160]
+        known[path] = first_sentence(text)
     return known[path]
 
 
@@ -187,6 +198,8 @@ def direct_graph(data, focus, direction, opened, keep=8, limit=45, edge_cap=220)
 
 
 TEST_FOLDERS = {"test", "tests", "__tests__", "spec", "specs"}
+# Folders whose files run on their own but are not where the project itself starts.
+SIDE_FOLDERS = TEST_FOLDERS | {"example", "examples", "doc", "docs", "benchmark", "benchmarks"}
 
 
 def is_test(path):
@@ -204,21 +217,27 @@ def repository_overview(data, core_count=5, start_count=6):
         uses = lambda path: len(data["outgoing"].get(path, ()))
         folders = Counter(path.partition("/")[0] if "/" in path else "." for path in data["by_path"])
         core = sorted((path for path in data["by_path"] if used_by(path)), key=lambda path: (-used_by(path), path))[:core_count]
-        starts = sorted((path for path in data["by_path"] if uses(path) and not used_by(path) and not is_test(path)),
+        starts = sorted((path for path in data["by_path"] if uses(path) and not used_by(path) and not is_test(path)
+                         and not SIDE_FOLDERS & set(PurePosixPath(path).parts[:-1])),
                         key=lambda path: (-uses(path), path))
+        # With no such file, the folder that holds the most core files stands in as the main package.
+        homes = Counter(folder_for(path) for path in core)
+        size = Counter(folder_for(path) for path in data["by_path"])
+        home = min(homes, key=lambda folder: (-homes[folder], -size[folder], folder)) if homes else None
+        # Questions name a declaration from each core file: the one other files import most.
+        asked = list(dict.fromkeys(ranked[0]["name"] for ranked in (ranked_symbols(data, path) for path in core) if ranked))
         names = short_names([*core, *starts])
         entry = lambda path, count: {"path": path, "name": names[path], "about": describe_file(data, path), "count": count}
-        asked = [core[index % len(core)] for index in range(3)] if core else []
-        # A package's __init__ file is asked about by the package's name.
-        subject = lambda path: (PurePosixPath(path).parent.name or names[path]) if PurePosixPath(path).stem in {"__init__", "index"} else names[path]
         data["overview"] = {
             "folders": [("Repository root" if folder == "." else folder, count)
                         for folder, count in sorted(folders.items(), key=lambda pair: (-pair[1], pair[0]))],
             "core": [entry(path, used_by(path)) for path in core],
             "starts": [entry(path, uses(path)) for path in starts[:start_count]],
             "more_starts": max(0, len(starts) - start_count),
-            "questions": [template.format(subject(path)) for template, path in zip(
-                ("Which files depend on {}?", "How is {} implemented?", "What does {} declare?"), asked)],
+            "main_package": None if starts or home is None else
+                            {"folder": "Repository root" if home == "." else home, "count": size[home]},
+            "questions": [template.format(name) for template, name in zip(
+                ("Where is {} defined?", "What uses {}?", "Where is {} defined?"), asked)],
         }
     return data["overview"]
 
@@ -294,12 +313,16 @@ if "repository_data" not in st.session_state:
     st.stop()
 
 repo_id, name, data = st.session_state["repository_data"]
-repository_summary(name, [
-    (len(data["files"]), "source file", "source files"),
-    (len(data["edges"]), "local import", "local imports"),
-    (sum(len(item["symbols"]) for item in data["files"]), "declaration", "declarations"),
-    (len({item["language"] for item in data["files"]}), "language", "languages"),
-])
+summary, back = st.columns([6, 1], vertical_alignment="center")
+with summary:
+    repository_summary(name, [
+        (len(data["files"]), "source file", "source files"),
+        (len(data["edges"]), "local import", "local imports"),
+        (sum(len(item["symbols"]) for item in data["files"]), "declaration", "declarations"),
+        (len({item["language"] for item in data["files"]}), "language", "languages"),
+    ])
+# Filled further down, once the page knows whether the overview is showing.
+back_slot = back.empty()
 if data["truncated"]:
     st.warning("The index reached its file or byte budget. Search and graphs cover the indexed portion.")
 if data["skipped"]:
@@ -372,6 +395,15 @@ if overview and overview["core"]:
     start_here(overview, open_file, lambda text: st.session_state.update({f"route_query:{repo_id}": text}))
     show_top(1)
     st.stop()
+
+# Once a file or a question has replaced the overview, this brings it back without indexing again.
+if repository_overview(data)["core"]:
+    def back_to_overview():
+        st.session_state["overview"] = True
+        st.session_state.pop("route", None)
+
+    back_slot.button("Back to overview", type="tertiary", icon=":material/arrow_back:", on_click=back_to_overview,
+                     width="stretch")
 
 panel, main = st.columns([1, 3.4], gap="medium") if routed else (None, st.container())
 with main:

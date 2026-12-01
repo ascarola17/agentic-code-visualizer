@@ -131,6 +131,8 @@ ol.cl-steps li.cl-now b {color: var(--cl-accent);}
   -webkit-backdrop-filter: blur(18px) saturate(160%); gap: .35rem;}
 [class*="st-key-start_"] h4 {margin: 0 0 .15rem; padding: 0; font-size: 1.1rem; font-weight: 400; color: var(--cl-text);}
 [class*="st-key-start_"] h4 + p {margin: 0 0 .3rem; font-size: .84rem; font-weight: 300; color: var(--cl-muted);}
+.cl-package {margin: 0; font-size: .9rem; font-weight: 300; line-height: 1.5; color: var(--cl-soft);}
+.cl-package code {padding: 0; background: none; color: var(--cl-text); font: 500 .86rem var(--cl-mono);}
 div ul.cl-folders {list-style: none; margin: .2rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px;}
 .cl-folders li {display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 6px 12px; border-radius: 10px;
   border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05);}
