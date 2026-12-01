@@ -701,6 +701,10 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
   };
 }
 
+// Play rests on each hop for HOP_HOLD once the hop's animation, HOP_ANIMATION long, has finished.
+// The Speed control divides the rest.
+const HOP_HOLD = 3000, HOP_ANIMATION = 900;
+
 function makeWalkthrough(player, graph, nodeElements, links, viewport, highlight, reframe) {
   const hops = new Map(graph.nodes.map(node => [node.path, node.hops]));
   const end = Math.max(...hops.values());
@@ -710,6 +714,10 @@ function makeWalkthrough(player, graph, nodeElements, links, viewport, highlight
   const back = button(controls, "Back", () => {pause(); show(step - 1);});
   const play = button(controls, "Play", toggle);
   play.className = "primary";
+  const speedLabel = element("label", "", controls, "Speed");
+  const speed = element("select", "", speedLabel);
+  for (const value of [0.5, 1, 2]) element("option", "", speed, value + "×").value = value;
+  speed.value = "1";
   const next = button(controls, "Next", () => {pause(); show(step + 1);});
   button(controls, "Restart", () => {pause(); show(0);});
   const heading = element("span", "walk-step", controls);
@@ -755,19 +763,31 @@ function makeWalkthrough(player, graph, nodeElements, links, viewport, highlight
   }
 
   function pause() {
-    clearInterval(timer);
+    clearTimeout(timer);
     timer = null;
     play.textContent = "Play";
   }
 
+  // Reveal the next hop, then rest on it long enough to read before going on.
+  function advance() {
+    show(step + 1);
+    if (step === end) {
+      pause();
+      return;
+    }
+    timer = setTimeout(advance, (reduced.matches ? 0 : HOP_ANIMATION) + HOP_HOLD / Number(speed.value));
+  }
+
   function toggle() {
     if (timer !== null) {pause(); return;}
-    if (step === end) show(0);
     play.textContent = "Pause";
-    timer = setInterval(() => {
-      show(step + 1);
-      if (step === end) pause();
-    }, 1250);
+    if (step < end) {
+      advance();
+      return;
+    }
+    // From the last hop, Play starts over and pauses briefly on the focus file first.
+    show(0);
+    timer = setTimeout(advance, 800 / Number(speed.value));
   }
   show(0);
   return pause;

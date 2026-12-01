@@ -269,7 +269,14 @@ class BrowserTests(unittest.TestCase):
         expect(graph.get_by_role("button", name="values.py")).to_be_visible()
         graph.get_by_role("button", name="Restart").click()
         expect(status).to_contain_text("1 of 3 files")
+        # Play rests on each hop for three seconds at 1x. The test plays at 2x to keep it short.
+        speed = graph.get_by_role("combobox", name="Speed")
+        expect(speed).to_have_value("1")
+        speed.select_option("2")
         graph.get_by_role("button", name="Play").click()
+        expect(status).to_contain_text("Hop 1 of 2")
+        self.page.wait_for_timeout(1000)
+        expect(status).to_contain_text("Hop 1 of 2")
         expect(status).to_contain_text("Hop 2 of 2", timeout=8000)
         expect(graph.get_by_role("button", name="Play")).to_be_visible()
 
