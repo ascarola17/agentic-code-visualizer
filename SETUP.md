@@ -52,6 +52,7 @@ On a slow cold start, open `ollama ps` to check processor placement and `ollama 
 & $python -m unittest test_core test_repo -v
 & $python -m pip install -r requirements-test.txt
 & $python -m playwright install chromium --only-shell
+& $python -m playwright install webkit
 & $python -m unittest test_browser -v
 ```
 
@@ -60,11 +61,11 @@ On macOS or Linux:
 ```bash
 .venv/bin/python -m unittest test_core test_repo -v
 .venv/bin/python -m pip install -r requirements-test.txt
-.venv/bin/python -m playwright install chromium
+.venv/bin/python -m playwright install chromium webkit
 .venv/bin/python -m unittest test_browser -v
 ```
 
-The Chromium suite starts a separate Streamlit process and a deterministic Ollama-compatible fixture on ephemeral loopback ports. The optional runs below use the real pinned Django checkout, public GitHub, and an installed local model.
+The browser suite runs twice: in Chromium, and in WebKit, the engine behind Safari. The WebKit run is skipped when that browser is not installed. Each run starts a separate Streamlit process and a deterministic Ollama-compatible fixture on ephemeral loopback ports. The optional runs below use the real pinned Django checkout, public GitHub, and an installed local model.
 
 ```powershell
 $env:CODELENS_DJANGO_PATH = (Resolve-Path ../benchmark-repos/django).Path

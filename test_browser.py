@@ -53,6 +53,8 @@ def free_port():
 
 @unittest.skipIf(sync_playwright is None, "Install requirements-test.txt for Chromium tests")
 class BrowserTests(unittest.TestCase):
+    engine = "chromium"
+
     @classmethod
     def setUpClass(cls):
         temp = tempfile.TemporaryDirectory(prefix="codelens-test-")
@@ -94,7 +96,10 @@ class BrowserTests(unittest.TestCase):
             raise RuntimeError("Streamlit did not become healthy.")
         driver = sync_playwright().start()
         cls.addClassCleanup(driver.stop)
-        cls.browser = driver.chromium.launch()
+        try:
+            cls.browser = getattr(driver, cls.engine).launch()
+        except Exception as exc:
+            raise unittest.SkipTest(f"Run `python -m playwright install {cls.engine}` for these tests.") from exc
         cls.addClassCleanup(cls.browser.close)
 
     @staticmethod
@@ -122,6 +127,48 @@ class BrowserTests(unittest.TestCase):
 
     def playback(self):
         return self.graph()
+
+    def expect_frame_height(self):
+        """The component's frame must take up room. Content inside a frame of no height is invisible."""
+        self.page.wait_for_function(
+            """() => { const frame = document.querySelector('iframe[title="ui.codelens_canvas"]');
+                       return frame && frame.getBoundingClientRect().height > 200; }""", timeout=10_000)
+
+    def test_every_view_draws_in_a_frame_with_height(self):
+        self.load_fixture()
+        self.page.get_by_role("button", name="helpers.py", exact=True).click()
+        graph = self.graph()
+        expect(graph.get_by_role("button", name="main.py")).to_be_visible()
+        self.expect_frame_height()
+        expect(graph.locator(".edge[marker-end]")).to_have_count(2)
+        self.page.get_by_text("Walkthrough", exact=True).click()
+        expect(graph.locator(".walk-step")).to_contain_text("1 of 3 files")
+        self.expect_frame_height()
+        self.page.get_by_text("Folders", exact=True).click()
+        expect(graph.get_by_role("button", name="Repository root")).to_be_visible()
+        self.expect_frame_height()
+        self.page.get_by_role("link", name="Execution").click()
+        self.page.get_by_role("button", name="Run trace").click()
+        expect(self.playback().get_by_role("button", name="Restart")).to_be_visible()
+        self.expect_frame_height()
+
+    def test_failed_draw_shows_a_message_in_the_panel(self):
+        self.load_fixture()
+        self.page.get_by_role("button", name="helpers.py", exact=True).click()
+        expect(self.graph().get_by_role("button", name="main.py")).to_be_visible()
+        element = self.page.locator('iframe[title="ui.codelens_canvas"]')
+        frame = element.element_handle().content_frame()
+        # Streamlit soon sends the real graph again, so the frame records the message when it appears.
+        frame.evaluate(
+            """() => new MutationObserver(() => {
+                   const alert = document.querySelector('[role="alert"]');
+                   if (alert) window.sawMessage = alert.textContent;
+               }).observe(document.querySelector("#canvas"), {childList: true, subtree: true})""")
+        element.evaluate(
+            """frame => frame.contentWindow.postMessage(
+                   {type: "streamlit:render", args: {kind: "graph", focus: "missing.py", graph: null}}, "*")""")
+        frame.wait_for_function("() => (window.sawMessage || '').includes('This view could not be drawn.')")
+        self.expect_frame_height()
 
     def test_repository_graph_selection_zoom_depth_and_source(self):
         self.load_fixture()
@@ -314,6 +361,11 @@ class BrowserTests(unittest.TestCase):
         expect(self.page.get_by_role("radio", name="Symbols")).to_be_checked()
         self.page.get_by_text("Dependencies", exact=True).click()
         expect(self.graph().get_by_role("button", name="src/click/decorators.py")).to_have_attribute("aria-pressed", "true")
+
+
+class WebKitTests(BrowserTests):
+    """The same checks in WebKit, the engine behind Safari."""
+    engine = "webkit"
 
 
 if __name__ == "__main__":

@@ -2,6 +2,9 @@ const root = document.querySelector("#canvas");
 let identity;
 let cleanup = () => {};
 const send = (type, fields) => window.parent.postMessage({isStreamlitMessage: true, type, ...fields}, "*");
+// Tells the page how tall this frame's content is. It is called directly after every draw as well as from
+// a resize observer, because Safari does not run observers in a frame that has no height yet.
+const reportHeight = () => send("streamlit:setFrameHeight", {height: Math.ceil(root.getBoundingClientRect().height) + 4});
 const element = (tag, className, parent, text) => {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -301,8 +304,13 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
   let hovered = null, keyboard = null;
   // Line style is always relative to the focus: solid green for its imports, dashed gray for its
   // importers, and a faint solid gray for links between other nodes. Hovering only brightens links.
-  const mark = edge => edge.setAttribute("marker-end", "url(#arrow-" + (edge.classList.contains("walk-new") ? "new" :
-    edge.dataset.side === "down" ? "down" : "up") + ")");
+  const mark = edge => {
+    const arrow = "url(#arrow-" + (edge.classList.contains("walk-new") ? "new" : edge.dataset.side === "down" ? "down" : "up") + ")";
+    if (edge.getAttribute("marker-end") === arrow) return;
+    edge.setAttribute("marker-end", arrow);
+    // Safari keeps the old arrowhead until the link is laid out again, so put it back in place afresh.
+    edge.parentNode.insertBefore(edge, edge.nextSibling);
+  };
   function highlight() {
     const candidate = hovered || keyboard;
     const active = nodeElements.get(candidate)?.shell.classList.contains("walk-hidden") ? null : candidate;
@@ -331,7 +339,12 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
   for (const [source, target, count = 1] of [...graph.edges].sort((a, b) => touchesFocus(a) - touchesFocus(b))) {
     const side = source === focus ? "down" : target === focus ? "up" : "other";
     const path = route(source, target);
-    const edge = svg("path", {d: path, class: "edge " + side, "data-side": side}, viewport);
+    // The glow is a wider, fainter line under the link. A CSS filter would do it in Chrome, but Safari
+    // draws no arrowhead on a filtered path.
+    svg("path", {d: path, class: "halo " + side}, viewport);
+    // The arrowhead is set as the link is created: Safari does not draw one added after the link's first layout.
+    const edge = svg("path", {d: path, class: "edge " + side, "data-side": side,
+      "marker-end": "url(#arrow-" + (side === "down" ? "down" : "up") + ")"}, viewport);
     if (grouped) {
       edge.style.setProperty("--weight", Math.min(2.5, Math.log2(count) * .4));
       svg("title", {}, edge, source + " → " + target + " · " + plural(count, "file import"));
@@ -484,6 +497,7 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
     x = width / 2 - (frame.right + frame.left) / 2 * scale;
     y = height / 2 - (frame.bottom + frame.top) / 2 * scale;
     draw();
+    reportHeight();
   }
   function zoom(factor, px = stage.clientWidth / 2, py = stage.clientHeight / 2) {
     const next = Math.max(.025, Math.min(3, scale * factor));
@@ -514,11 +528,12 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
   fit();
   highlight();
   let seenWidth = stage.clientWidth;
-  const resize = new ResizeObserver(() => {
+  // The refit waits a frame so the observer never resizes what it is observing mid-delivery.
+  const resize = new ResizeObserver(() => requestAnimationFrame(() => {
     if (stage.clientWidth === seenWidth) return;
     seenWidth = stage.clientWidth;
     fit();
-  });
+  }));
   resize.observe(stage);
   const stopWalkthrough = player ? makeWalkthrough(player, graph, nodeElements, links, viewport, highlight, step => {
     frame = frames[Math.min(step, frames.length - 1)];
@@ -772,18 +787,35 @@ function makePlayback({trace, code, initial_view}) {
   return pause;
 }
 
-new ResizeObserver(() => send("streamlit:setFrameHeight", {height:Math.ceil(root.getBoundingClientRect().height)+4}))
-  .observe(root);
+new ResizeObserver(() => requestAnimationFrame(reportHeight)).observe(root);
+window.addEventListener("resize", reportHeight);
 window.addEventListener("message", event => {
   if (event.source !== window.parent || event.data?.type !== "streamlit:render") return;
   clearTimeout(readyRetry);
   const args = event.data.args;
   const key = args.kind==="graph" ? JSON.stringify([args.focus,args.graph,args.walkthrough]) : args.run_id;
-  if (key === identity) return;
+  if (key === identity) {
+    reportHeight();
+    return;
+  }
   identity=key;
   cleanup();
   root.replaceChildren();
-  cleanup = args.kind==="graph" ? makeGraph(args) : makePlayback(args);
+  try {
+    cleanup = args.kind==="graph" ? makeGraph(args) : makePlayback(args);
+  } catch (error) {
+    // A failed draw says so in the panel. It never leaves a blank area.
+    console.error(error);
+    cleanup = () => {};
+    root.replaceChildren();
+    const board = element("section", "board failed", root);
+    board.setAttribute("role", "alert");
+    element("strong", "", board, "This view could not be drawn.");
+    element("p", "", board, "Reload the page to try again. The browser reported: " + (error?.message || String(error)));
+  }
+  reportHeight();
+  // Once more after layout settles, for fonts and the first paint.
+  setTimeout(reportHeight, 80);
 });
 const announce = () => send("streamlit:componentReady", {apiVersion:1});
 const readyRetry = setTimeout(announce, 800);
