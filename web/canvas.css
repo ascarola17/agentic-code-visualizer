@@ -7,7 +7,7 @@
   unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,
     U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
 :root {color-scheme:dark; font-family:Urbanist,system-ui,-apple-system,"Segoe UI",sans-serif; color:#fff;
-  --ink:#fff; --soft:#d1d1d1; --quiet:#a1a1a6; --dim:#6e6e73; --accent:#79f181; --gold:#f3c969;
+  --ink:#fff; --soft:#d1d1d1; --quiet:#a1a1a6; --dim:#6e6e73; --accent:#79f181; --gold:#f3c969; --alarm:#ff6b6b;
   --border:rgba(255,255,255,.12); --hairline:rgba(255,255,255,.10); --well:rgba(255,255,255,.04);
   --green:linear-gradient(150deg,#3d943d 0%,#1f6e1d 45%,#0c3f09 100%);
   --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
@@ -169,6 +169,15 @@ input[type="range"]:focus-visible {outline-offset:3px;}
 .code-line span {display:block; width:2.4rem; text-align:left; color:var(--dim); user-select:none;}
 .code-line.active {background:rgba(121,241,129,.14); box-shadow:inset 3px 0 var(--accent); color:var(--ink);}
 .code-line.active span {color:var(--accent);}
+/* Exception steps */
+.raised .code-line.active {background:rgba(255,107,107,.17); box-shadow:inset 3px 0 var(--alarm);}
+.raised .code-line.active span {color:var(--alarm);}
+.raised .panel:first-child .panel-head {color:#ffb4b4;}
+.exception-name {display:inline-block; margin-left:.15rem; padding:1px 9px; border-radius:8px;
+  border:1px solid rgba(255,107,107,.6); background:rgba(255,107,107,.16); color:#ffd0d0; font:500 .78rem var(--mono);}
+.raised .timeline {accent-color:var(--alarm);}
+.raised .call-node.active {background:rgba(255,107,107,.15); border-color:rgba(255,107,107,.6); box-shadow:inset 3px 0 var(--alarm);}
+.raised .stack code:last-child {background:linear-gradient(150deg,#c24a4a,#7d2323); border-color:transparent;}
 .details {height:280px; overflow:auto; padding:0 .85rem .85rem; scrollbar-color:#3a3a3d transparent;}
 .var-list {display:grid; align-content:start; gap:.3rem;}
 .variable {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.55fr); gap:.5rem; border-radius:10px;

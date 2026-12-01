@@ -647,8 +647,11 @@ function makePlayback({trace, code, initial_view}) {
     previous.disabled = step===0;
     next.disabled = step===events.length-1;
     count.textContent = (step+1) + " / " + events.length;
-    eventLabel.textContent = "Line " + item.line + " · " + item.event +
-      (item.event==="exception" ? " · "+item.detail : "");
+    // An exception step is marked on the board so the line, its heading and the call views all show it.
+    const raised = item.event === "exception";
+    board.classList.toggle("raised", raised);
+    eventLabel.textContent = "Line " + item.line + " · " + item.event + (raised ? " · " : "");
+    if (raised) element("span", "exception-name", eventLabel, item.detail);
     active?.classList.remove("active");
     active?.removeAttribute("aria-current");
     active = lines[item.line-1];
