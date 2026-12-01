@@ -528,20 +528,21 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
   fit();
   highlight();
   let seenWidth = stage.clientWidth;
-  // The refit waits a frame so the observer never resizes what it is observing mid-delivery.
-  const resize = new ResizeObserver(() => requestAnimationFrame(() => {
+  // The frame's own resize event refits at once. A resize observer on the stage would be resizing the
+  // very element it observes, which Safari reports as an error.
+  const refit = () => {
     if (stage.clientWidth === seenWidth) return;
     seenWidth = stage.clientWidth;
     fit();
-  }));
-  resize.observe(stage);
+  };
+  window.addEventListener("resize", refit);
   const stopWalkthrough = player ? makeWalkthrough(player, graph, nodeElements, links, viewport, highlight, step => {
     frame = frames[Math.min(step, frames.length - 1)];
     fit();
   }) : () => {};
   return () => {
     stopWalkthrough();
-    resize.disconnect();
+    window.removeEventListener("resize", refit);
   };
 }
 

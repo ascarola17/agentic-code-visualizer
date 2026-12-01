@@ -128,6 +128,17 @@ class BrowserTests(unittest.TestCase):
     def playback(self):
         return self.graph()
 
+    def settled_transform(self, viewport):
+        """Read the graph's position once its frame has stopped resizing, as when a scrollbar appears."""
+        value = viewport.get_attribute("transform")
+        for _ in range(20):
+            self.page.wait_for_timeout(150)
+            latest = viewport.get_attribute("transform")
+            if latest == value:
+                break
+            value = latest
+        return value
+
     def expect_frame_height(self):
         """The component's frame must take up room. Content inside a frame of no height is invisible."""
         self.page.wait_for_function(
@@ -183,7 +194,7 @@ class BrowserTests(unittest.TestCase):
         expect(graph.get_by_role("button", name="main.py")).to_have_attribute("aria-pressed", "true")
         expect(graph.get_by_role("button", name="helpers.py")).to_be_visible()
         viewport = graph.locator("svg.graph > g")
-        before = viewport.get_attribute("transform")
+        before = self.settled_transform(viewport)
         graph.get_by_role("button", name="Zoom in").click()
         self.assertNotEqual(viewport.get_attribute("transform"), before)
         graph.get_by_role("button", name="Reset view").click()
@@ -224,7 +235,7 @@ class BrowserTests(unittest.TestCase):
         pkg = graph.get_by_role("button", name="pkg", exact=True)
         expect(pkg).to_be_visible()
         viewport = graph.locator("svg.graph > g")
-        before = viewport.get_attribute("transform")
+        before = self.settled_transform(viewport)
         graph.get_by_role("button", name="Zoom in").click()
         self.assertNotEqual(viewport.get_attribute("transform"), before)
         graph.get_by_role("button", name="Fit all").click()
