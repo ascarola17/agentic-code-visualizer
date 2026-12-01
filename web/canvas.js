@@ -38,6 +38,9 @@ const CARD = {
   compact: {rows: 10, gapX: 104, gapY: 10},
 };
 const PREVIEW_LINE = 17;
+// Links attach to a card at points at least PORT_GAP apart, kept PORT_MARGIN clear of its corners.
+const PORT_GAP = 10, PORT_MARGIN = 16, PORT_SPREAD = 22, GAP_PAD = 8;
+const MUTUAL = "#ffffff";
 // Declaration tags: an estimated width decides up front whether two names share a row.
 const TAG_ROOM = 186, TAG_GAP = 5;
 const tagWidth = name => Math.min(TAG_ROOM, name.length * 6.9 + 18);
@@ -128,24 +131,46 @@ function layoutGraph(graph, focus, sizeOf, metrics, mode) {
     }
   }
 
-  // 3. A link that skips columns gets a lane in each column it passes, so it runs through a gap
-  //    between cards. Links into the same file share a lane.
-  const chains = new Map(), lanes = new Map(), segments = new Map();
-  for (const [source, target] of edges) {
-    const from = column.get(source), to = column.get(target);
-    if (from === to) continue;
-    const ids = [from < to ? source : target];  // listed left to right
+  // 3. One link per pair of files, whichever way the imports run. A link that skips columns gets a lane
+  //    in each column it passes, so it runs through a gap between cards. Links into the same file share a lane.
+  const pairs = new Map();
+  for (const [source, target, count = 1] of edges) {
+    const reverse = pairs.get(key(target, source));
+    if (reverse) Object.assign(reverse, {mutual: true, backCount: count});
+    else pairs.set(key(source, target), {source, target, count, backCount: 0, mutual: false});
+  }
+  const links = [...pairs.values()];
+  const lanes = new Map(), segments = new Map(), ports = new Map(), focusColumn = column.get(focus);
+  const attach = (path, side, link) => {
+    if (!ports.has(path)) ports.set(path, {left: [], right: []});
+    ports.get(path)[side].push(link);
+  };
+  for (const link of links) {
+    const from = column.get(link.source), to = column.get(link.target);
+    if (from === to) {
+      // Two files in one column link by a curve beside it, on the side away from the focus.
+      link.side = from < focusColumn ? "left" : "right";
+      attach(link.source, link.side, link);
+      attach(link.target, link.side, link);
+      continue;
+    }
+    [link.left, link.right] = from < to ? [link.source, link.target] : [link.target, link.source];
+    const bundle = from < to || link.mutual ? "→" + link.right : "←" + link.left;
+    link.ids = [link.left];
     for (let at = Math.min(from, to) + 1; at < Math.max(from, to); at++) {
-      const id = (from < to ? "→" : "←") + target + "\n" + at;
+      const id = bundle + "\n" + at;
       if (!lanes.has(id)) {
         lanes.set(id, at);
         columns[at].push(id);
       }
-      ids.push(id);
+      link.ids.push(id);
     }
-    ids.push(from < to ? target : source);
-    chains.set(key(source, target), ids);
-    for (let i = 1; i < ids.length; i++) segments.set(key(ids[i - 1], ids[i]), [ids[i - 1], ids[i]]);
+    link.ids.push(link.right);
+    attach(link.left, "right", link);
+    attach(link.right, "left", link);
+    // Where only the focus's own links are drawn, they alone decide the order within each column.
+    if (direct && link.source !== focus && link.target !== focus) continue;
+    for (let i = 1; i < link.ids.length; i++) segments.set(key(link.ids[i - 1], link.ids[i]), [link.ids[i - 1], link.ids[i]]);
   }
 
   // 4. Order each column by the average position of its neighbours in the column beside it
@@ -182,12 +207,11 @@ function layoutGraph(graph, focus, sizeOf, metrics, mode) {
     }
   };
   columns.forEach(number);
-  const rightward = columns.map((_, index) => index).slice(1);
-  const leftward = columns.map((_, index) => index).slice(0, -1).reverse();
+  const every = columns.map((_, index) => index);
   let best = columns.map(list => [...list]), fewest = crossings();
   for (let pass = 0; pass < 8 && fewest; pass++) {
-    sweep(rightward, "left");
-    sweep(leftward, "right");
+    sweep(every.slice(1), "left");
+    sweep(every.slice(0, -1).reverse(), "right");
     const count = crossings();
     if (count < fewest) {
       fewest = count;
@@ -195,19 +219,32 @@ function layoutGraph(graph, focus, sizeOf, metrics, mode) {
     }
   }
   columns.forEach((list, index) => list.splice(0, list.length, ...best[index]));
+  columns.forEach(number);
+  if (direct) {
+    // One last sweep outwards from the focus puts every column in the order its links arrive, so they fan out without crossing.
+    sweep(every.filter(at => at > focusColumn), "left");
+    sweep(every.filter(at => at < focusColumn).reverse(), "right");
+  }
 
   // 5. Coordinates: columns left to right, each stacked with the same gaps and centred on the row axis.
+  //    A card grows taller when its links need more room along its edge.
   const nodes = new Map(graph.nodes.map(node => [node.path, node]));
-  const boxes = new Map(), points = new Map();
+  const heightOf = path => {
+    const most = ports.has(path) ? Math.max(ports.get(path).left.length, ports.get(path).right.length) : 0;
+    return Math.max(sizeOf(nodes.get(path))[1], (most - 1) * PORT_GAP + 2 * PORT_MARGIN);
+  };
+  const boxes = new Map(), points = new Map(), middles = [], widths = [];
   const beside_lane = Math.max(metrics.gapY / 2, 14);
   let edge = 0, top = 0, bottom = 0;
   columns.forEach((list, at) => {
     const width = Math.max(...list.filter(id => !lanes.has(id)).map(id => sizeOf(nodes.get(id))[0]));
     const x = edge + width / 2;
+    middles.push(x);
+    widths.push(width);
     edge += width + metrics.gapX;
     let y = 0, last = null;
     const placed = list.map(id => {
-      const lane = lanes.has(id), height = lane ? 0 : sizeOf(nodes.get(id))[1];
+      const lane = lanes.has(id), height = lane ? 0 : heightOf(id);
       if (last) y += last.height / 2 + height / 2 + (last.lane && lane ? 10 : last.lane || lane ? beside_lane : metrics.gapY);
       last = {id, lane, height, y};
       return last;
@@ -217,36 +254,67 @@ function layoutGraph(graph, focus, sizeOf, metrics, mode) {
       const centre = item.y - shift;
       top = Math.min(top, centre - item.height / 2);
       bottom = Math.max(bottom, centre + item.height / 2);
-      if (item.lane) points.set(item.id, {x, y: centre, half: width / 2 + 8});
+      if (item.lane) points.set(item.id, {x, y: centre, column: at});
       else boxes.set(item.id, {x, y: centre, w: sizeOf(nodes.get(item.id))[0], h: item.height, column: at,
         layer: nodes.get(item.id).layer});
     }
   });
 
+  // 6. Each link gets its own point on a card's edge, at least ten pixels from the next. On every edge the
+  //    points run top to bottom in the order of where their links lead, so links leaving a card never cross.
+  const far = (link, path) => boxes.get(link.source === path ? link.target : link.source).y;
+  const lead = (link, path) => {
+    if (!link.ids) return far(link, path);
+    const next = path === link.left ? link.ids[1] : link.ids[link.ids.length - 2];
+    return (points.get(next) || boxes.get(next)).y;
+  };
+  for (const [path, sides] of ports) {
+    const box = boxes.get(path);
+    for (const list of [sides.left, sides.right]) {
+      list.sort((a, b) => lead(a, path) - lead(b, path) || far(a, path) - far(b, path));
+      const gap = list.length > 1 ? Math.min(PORT_SPREAD, (box.h - 2 * PORT_MARGIN) / (list.length - 1)) : 0;
+      list.forEach((link, index) => {
+        link.at = link.at || new Map();
+        link.at.set(path, box.y + (index - (list.length - 1) / 2) * gap);
+      });
+    }
+  }
+
+  // 7. Paths. Between two columns every link is one smooth curve across the same stretch of the gap, so
+  //    links whose ends are in the same order cannot cross. A short level run joins it to each card.
   const curve = (x1, y1, x2, y2) => {
     const mid = (x1 + x2) / 2;
     return " C" + mid + " " + y1 + " " + mid + " " + y2 + " " + x2 + " " + y2;
   };
-  function route(source, target) {
-    const a = boxes.get(source), b = boxes.get(target), ids = chains.get(key(source, target));
-    if (!ids) {
-      // Two files in one column link by a curve beside it, on the side away from the focus.
-      const out = a.column < boxes.get(focus).column ? -1 : 1;
-      const ax = a.x + out * a.w / 2, bx = b.x + out * b.w / 2, bulge = out * (34 + Math.min(30, Math.abs(a.y - b.y) / 12));
-      return "M" + ax + " " + a.y + " C" + (ax + bulge) + " " + a.y + " " + (bx + bulge) + " " + b.y + " " + bx + " " + b.y;
+  const leaving = at => middles[at] + widths[at] / 2 + GAP_PAD, entering = at => middles[at] - widths[at] / 2 - GAP_PAD;
+  let leftmost = -40, rightmost = edge - metrics.gapX + 40;
+  for (const link of links) {
+    if (!link.ids) {
+      const a = boxes.get(link.source), b = boxes.get(link.target), out = link.side === "left" ? -1 : 1;
+      const ax = a.x + out * a.w / 2, bx = b.x + out * b.w / 2, ay = link.at.get(link.source), by = link.at.get(link.target);
+      const reach = (out > 0 ? Math.max(ax, bx) : Math.min(ax, bx)) + out * (30 + Math.min(34, Math.abs(ay - by) / 10));
+      leftmost = Math.min(leftmost, reach - 12);
+      rightmost = Math.max(rightmost, reach + 12);
+      link.path = "M" + ax + " " + ay + " C" + reach + " " + ay + " " + reach + " " + by + " " + bx + " " + by;
+      link.heads = {start: link.mutual, end: true};
+      link.ends = [[link.source, link.side], [link.target, link.side]];
+      continue;
     }
-    // Links run left to right. Only one that closes a cycle runs back, set slightly lower to stay apart.
-    const dir = a.column < b.column ? 1 : -1, drop = dir < 0 ? 12 : 0;
-    let px = a.x + dir * a.w / 2, py = a.y + drop, d = "M" + px + " " + py;
-    for (const id of dir > 0 ? ids.slice(1, -1) : ids.slice(1, -1).reverse()) {
+    const a = boxes.get(link.left), b = boxes.get(link.right), into = link.at.get(link.right);
+    let px = leaving(a.column), py = link.at.get(link.left), d = "M" + (a.x + a.w / 2) + " " + py + " H" + px;
+    for (const id of link.ids.slice(1, -1)) {
       const lane = points.get(id);
-      d += curve(px, py, lane.x - dir * lane.half, lane.y) + " H" + (lane.x + dir * lane.half);
-      px = lane.x + dir * lane.half;
+      d += curve(px, py, entering(lane.column), lane.y) + " H" + leaving(lane.column);
+      px = leaving(lane.column);
       py = lane.y;
     }
-    return d + curve(px, py, b.x - dir * b.w / 2, b.y + drop);
+    link.path = d + curve(px, py, entering(b.column), into) + " H" + (b.x - b.w / 2);
+    // The arrowhead sits at the imported file's end, and at both ends when two files import each other.
+    const forward = link.left === link.source;
+    link.heads = {start: forward ? link.mutual : true, end: forward ? true : link.mutual};
+    link.ends = [[link.left, "right"], [link.right, "left"]];
   }
-  return {boxes, route, top, bottom, left: -40, right: edge - metrics.gapX + 80};
+  return {boxes, links, top, bottom, left: leftmost, right: rightmost + 40};
 }
 
 function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", direct = false}) {
@@ -258,8 +326,7 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
   const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
   // Cards that stand for folded files are not files or imports themselves, so the counts leave them out.
   const folded = new Set(graph.nodes.filter(node => node.more).map(node => node.path));
-  element("span", "", toolbar, plural(graph.nodes.length - folded.size, unit) + " · " +
-    plural(graph.edges.filter(([source, target]) => !folded.has(source) && !folded.has(target)).length, connections));
+  const tally = element("span", "", toolbar);
   const actions = element("div", "graph-actions", toolbar);
   button(actions, "−", () => zoom(.8), "Zoom out").setAttribute("aria-label", "Zoom out");
   button(actions, "+", () => zoom(1.25), "Zoom in").setAttribute("aria-label", "Zoom in");
@@ -277,12 +344,21 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
   if (walkthrough) element("span", "graph-key revealed", footer, "Revealed at this hop");
   element("span", "graph-key incoming", footer, "Imported by");
   element("span", "graph-key outgoing", footer, "Imports");
+  const both = element("span", "", footer);
+  both.style.cssText = "display:inline-flex;align-items:center;gap:8px";
+  const sample = svg("svg", {width: 30, height: 12, viewBox: "0 0 30 12", "aria-hidden": "true"}, both);
+  svg("path", {d: "M5 6 H25", stroke: MUTUAL, "stroke-width": 1.6}, sample);
+  svg("path", {d: "M0 6 L7 2 L7 10 Z M30 6 L23 2 L23 10 Z", fill: MUTUAL}, sample);
+  both.append("Uses each other");
   element("span", "graph-key other", footer, "Other imports");
   const definitions = svg("defs", {}, scene);
-  for (const [id, color] of [["up", "#d1d1d1"], ["down", "#79f181"], ["new", "#f3c969"]]) {
-    const marker = svg("marker", {id: "arrow-" + id, markerWidth: 11, markerHeight: 12, refX: 10, refY: 6,
-      orient: "auto", markerUnits: "userSpaceOnUse"}, definitions);
-    svg("path", {d: "M0 0 L11 6 L0 12 Z", fill: color}, marker);
+  // Each colour has an arrowhead for the end of a link and a mirrored one for its start.
+  for (const [id, color] of [["up", "#d1d1d1"], ["down", "#79f181"], ["new", "#f3c969"], ["both", MUTUAL]]) {
+    for (const [suffix, shape, refX] of [["", "M0 0 L11 6 L0 12 Z", 10], ["-start", "M11 0 L0 6 L11 12 Z", 1]]) {
+      const marker = svg("marker", {id: "arrow-" + id + suffix, markerWidth: 11, markerHeight: 12, refX, refY: 6,
+        orient: "auto", markerUnits: "userSpaceOnUse"}, definitions);
+      svg("path", {d: shape, fill: color}, marker);
+    }
   }
   const viewport = svg("g", {}, scene);
 
@@ -302,60 +378,100 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
       (rows ? 9 + rows * 23 + (rows - 1) * TAG_GAP : 0) + (about ? 9 + about * ABOUT_LINE : 0)];
   };
 
-  const {boxes, route, top, bottom, left, right} = layoutGraph(graph, focus, sizeOf,
+  const {boxes, links: drawn, top, bottom, left, right} = layoutGraph(graph, focus, sizeOf,
     walkthrough ? {...metrics, rows: kind === "compact" ? 10 : 7} : metrics, walkthrough ? "hops" : direct ? "direct" : "layered");
 
   const links = [], nodeElements = new Map();
   let hovered = null, keyboard = null;
   // Line style is always relative to the focus: solid green for its imports, dashed gray for its
-  // importers, and a faint solid gray for links between other nodes. Hovering only brightens links.
-  const mark = edge => {
-    const arrow = "url(#arrow-" + (edge.classList.contains("walk-new") ? "new" : edge.dataset.side === "down" ? "down" : "up") + ")";
-    if (edge.getAttribute("marker-end") === arrow) return;
-    edge.setAttribute("marker-end", arrow);
-    // Safari keeps the old arrowhead until the link is laid out again, so put it back in place afresh.
-    edge.parentNode.insertBefore(edge, edge.nextSibling);
+  // importers, white with an arrowhead at each end where the two import each other, and a faint solid
+  // gray for links between other files. Hovering never recolours a link.
+  const heads = link => {
+    const tone = link.edge.classList.contains("walk-new") ? "new" : link.tone;
+    return {"marker-start": link.heads.start ? "url(#arrow-" + tone + "-start)" : null,
+      "marker-end": link.heads.end ? "url(#arrow-" + tone + ")" : null};
   };
+  const mark = link => {
+    let changed = false;
+    for (const [name, value] of Object.entries(heads(link))) {
+      if (link.edge.getAttribute(name) === value) continue;
+      if (value) link.edge.setAttribute(name, value);
+      else link.edge.removeAttribute(name);
+      changed = true;
+    }
+    // Safari keeps the old arrowhead until the link is laid out again, so put it back in place afresh.
+    if (changed) link.edge.parentNode.insertBefore(link.edge, link.edge.nextSibling);
+  };
+  const showing = link => !link.edge.classList.contains("walk-hidden") && link.edge.style.display !== "none";
   function highlight() {
     const candidate = hovered || keyboard;
     const active = nodeElements.get(candidate)?.shell.classList.contains("walk-hidden") ? null : candidate;
     let incoming = 0, outgoing = 0;
     const related = new Set([active]);
-    for (const {source, target, edge, count} of links) {
-      if (edge.classList.contains("walk-hidden")) continue;
-      const direction = active === source ? "outgoing" : active === target ? "incoming" : "";
-      if (direction) {
-        related.add(active === source ? target : source);
-        if (direction === "incoming") incoming += count;
-        else outgoing += count;
+    for (const link of links) {
+      const {source, target, edge} = link, touching = active === source || active === target;
+      if (link.stowed) {
+        // A link between two other files stays out of the way until one of its cards is pointed at.
+        edge.style.display = touching ? "" : "none";
+        link.halo.style.display = edge.style.display;
       }
-      edge.classList.toggle("incoming", direction === "incoming");
-      edge.classList.toggle("outgoing", direction === "outgoing");
-      edge.classList.toggle("dim", Boolean(active && !direction));
-      mark(edge);
+      if (edge.classList.contains("walk-hidden")) continue;
+      if (touching) {
+        related.add(active === source ? target : source);
+        outgoing += active === source ? link.count : link.backCount;
+        incoming += active === source ? link.backCount : link.count;
+      }
+      edge.classList.toggle("incoming", active === target || (touching && link.mutual));
+      edge.classList.toggle("outgoing", active === source || (touching && link.mutual));
+      edge.classList.toggle("dim", Boolean(active && !touching));
+      mark(link);
     }
+    // A link glows only where four or fewer links meet each of its cards on that side. More are drawn plain.
+    const meeting = new Map();
+    const shown = links.filter(showing);
+    for (const link of shown) for (const end of link.ends) meeting.set(end.join("\n"), (meeting.get(end.join("\n")) || 0) + 1);
+    for (const link of links) link.halo.style.stroke = link.ends.some(end => meeting.get(end.join("\n")) > 4) ? "none" : "";
     for (const [path, {shell}] of nodeElements) shell.classList.toggle("dim", Boolean(active && !related.has(path)));
     const label = active === "." && grouped ? "Repository root" : active;
     status.textContent = active ? label + " · " + incoming + " incoming · " + outgoing + " outgoing shown" :
       walkthrough ? "Select a revealed file to start a new walkthrough." : "Hover or tab to inspect a node. Drag to pan.";
   }
   // The focus file's own links are drawn last so they stay on top where links share a lane.
-  const touchesFocus = ([source, target]) => Number(source === focus || target === focus);
-  for (const [source, target, count = 1] of [...graph.edges].sort((a, b) => touchesFocus(a) - touchesFocus(b))) {
-    const side = source === focus ? "down" : target === focus ? "up" : "other";
-    const path = route(source, target);
+  const touchesFocus = link => Number(link.source === focus || link.target === focus);
+  for (const link of [...drawn].sort((a, b) => touchesFocus(a) - touchesFocus(b))) {
+    const {source, target} = link;
+    const side = !touchesFocus(link) ? "other" : link.mutual ? "both" : source === focus ? "down" : "up";
+    link.tone = side === "down" || side === "both" ? side : "up";
     // The glow is a wider, fainter line under the link. A CSS filter would do it in Chrome, but Safari
     // draws no arrowhead on a filtered path.
-    svg("path", {d: path, class: "halo " + side}, viewport);
-    // The arrowhead is set as the link is created: Safari does not draw one added after the link's first layout.
-    const edge = svg("path", {d: path, class: "edge " + side, "data-side": side,
-      "marker-end": "url(#arrow-" + (side === "down" ? "down" : "up") + ")"}, viewport);
+    link.halo = svg("path", {d: link.path, class: "halo " + side}, viewport);
+    // Arrowheads are set as the link is created: Safari does not draw one added after the link's first layout.
+    link.edge = svg("path", {d: link.path, class: "edge " + side, "data-side": side}, viewport);
+    for (const [name, value] of Object.entries(heads(link))) if (value) link.edge.setAttribute(name, value);
+    if (side === "both") Object.assign(link.edge.style, {stroke: MUTUAL, strokeWidth: "1.6px"});
+    // In a graph of the focus and its neighbours, links between the neighbours wait until a card is pointed at.
+    link.stowed = direct && side === "other";
+    if (link.stowed) Object.assign(link.edge.style, {display: "none", opacity: ".55"});
     if (grouped) {
-      edge.style.setProperty("--weight", Math.min(2.5, Math.log2(count) * .4));
-      svg("title", {}, edge, source + " → " + target + " · " + plural(count, "file import"));
+      link.edge.style.setProperty("--weight", Math.min(2.5, Math.log2(link.count + link.backCount) * .4));
+      svg("title", {}, link.edge, link.mutual ? source + " ↔ " + target + " · " + plural(link.count + link.backCount, "file import") :
+        source + " → " + target + " · " + plural(link.count, "file import"));
     }
-    links.push({source, target, count, edge, path});
+    const more = graph.nodes.find(node => node.more && (node.path === source || node.path === target));
+    if (more) {
+      // The one line to a card of folded files says how many it stands for.
+      const box = boxes.get(more.path), inward = box.x < boxes.get(focus).x ? 1 : -1;
+      svg("text", {x: box.x + inward * (box.w / 2 + 30), y: link.at.get(more.path) - 8, "text-anchor": "middle", "font-size": 12,
+        fill: "#d1d1d1", stroke: "#0b0c0d", "stroke-width": 4, "paint-order": "stroke", class: "more-count"}, viewport,
+        more.count.toLocaleString());
+    }
+    links.push(link);
   }
+  // The title counts imports, and says how many are drawn when some wait for a card to be pointed at.
+  const real = links.filter(link => !folded.has(link.source) && !folded.has(link.target));
+  const imports = list => list.reduce((sum, link) => sum + (link.mutual ? 2 : 1), 0);
+  tally.textContent = plural(graph.nodes.length - folded.size, unit) + " · " + plural(imports(real), connections) +
+    (real.some(link => link.stowed) ? ", " + imports(real.filter(link => !link.stowed)) + " shown" : "");
 
   const row = (parent, label, value, mono) => {
     const line = element("div", "row", parent);
