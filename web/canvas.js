@@ -46,6 +46,8 @@ const tagRows = names => !names?.length ? 0 :
 // A file's own description takes one or two lines, judged by its length against the card width.
 const ABOUT_LINE = 16;
 const aboutRows = (text, perLine) => !text ? 0 : text.length > perLine ? 2 : 1;
+// A file name is shown in full, on up to three lines, judged by its length against the card width.
+const nameRows = (name, perLine) => Math.min(3, Math.ceil(name.length / perLine));
 
 // Layered left-to-right layout: every import points from one column to a column further right.
 // Returns each node's box and a function that draws the link between two nodes.
@@ -292,9 +294,12 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
     if (kind === "simple") return isFocus ? [236, 112] : [210, 72];
     const lines = node.preview?.lines.length || 0;
     const about = aboutRows(node.about, isFocus ? 44 : 28);
-    if (isFocus) return [326, 204 + (lines ? 30 + lines * PREVIEW_LINE : 0) + (about ? 10 + about * ABOUT_LINE : 0)];
+    const file = basename(node.path);
+    if (isFocus) return [326, 204 + (nameRows(file, 21) - 1) * 20 + (lines ? 30 + lines * PREVIEW_LINE : 0) +
+      (about ? 10 + about * ABOUT_LINE : 0)];
     const rows = tagRows(node.names);
-    return [230, 133 + (rows ? 9 + rows * 23 + (rows - 1) * TAG_GAP : 0) + (about ? 9 + about * ABOUT_LINE : 0)];
+    return [230, 133 + (nameRows(file, 20) - 1) * 18 + (dirname(node.path) ? 16 : 0) +
+      (rows ? 9 + rows * 23 + (rows - 1) * TAG_GAP : 0) + (about ? 9 + about * ABOUT_LINE : 0)];
   };
 
   const {boxes, route, top, bottom, left, right} = layoutGraph(graph, focus, sizeOf,
@@ -406,7 +411,7 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
         element("span", "where", text, where);
       }
     } else if (isFocus) {
-      element("span", "name", control, name);
+      element("span", "name", control, name).style.setProperty("--rows", nameRows(name, 21));
       element("span", "badge", control, "Focus file");
       describe(face, node.about, 44);
       if (node.preview?.lines.length) {
@@ -435,8 +440,9 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
     } else {
       const head = element("div", "card-head", face);
       element("i", "dot", head);
-      element("span", "name", head, name);
-      if (dirname(path)) element("span", "where", head, dirname(path));
+      const title = element("span", "title", head);
+      element("span", "name", title, name).style.setProperty("--rows", nameRows(name, 20));
+      if (dirname(path)) element("span", "where", title, dirname(path));
       describe(face, node.about, 28);
       element("hr", "", face);
       const facts = element("div", "rows", face);

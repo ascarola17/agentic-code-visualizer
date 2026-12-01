@@ -101,8 +101,10 @@ def route_panel(decision, matches, focus, shown=10, about=lambda path: ""):
 
     def rows(paths):
         current, plain = '<li class="cl-current">', "<li>"
+        # A long path may break after any slash, so it never splits in the middle of a name.
+        broken = lambda path: escape(path).replace("/", "/<wbr>")
         return "".join(
-            f"{current if path == focus else plain}<span>{number}</span><div><code>{escape(path)}</code>"
+            f"{current if path == focus else plain}<span>{number}</span><div><code>{broken(path)}</code>"
             f'{f"<small>{escape(about(path))}</small>" if about(path) else ""}</div>'
             f'{"<em>Focus</em>" if path == focus else ""}</li>' for number, path in enumerate(paths, 1))
 

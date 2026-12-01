@@ -278,7 +278,7 @@ with st.form("repository", border=False):
     with source:
         mode = st.selectbox("Repository source", ["Local directory", "Public GitHub URL"])
     with location:
-        value = st.text_input("Directory or GitHub URL", placeholder="C:/projects/my-repository")
+        value = st.text_input("Directory or GitHub URL", placeholder="/path/to/your/repository")
     load = submit.form_submit_button("Index repository", type="primary", icon=":material/folder_open:",
                                      width="stretch")
 if load:
