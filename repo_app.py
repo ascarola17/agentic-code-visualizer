@@ -12,6 +12,7 @@ import streamlit as st
 from repo_agent import explore
 from repo_index import folder_for, folder_index, folder_neighborhood, neighborhood, search, source_window
 from repo_source import load_repository
+from repo_replay import record_navigation, replay_for_file
 from ui import (canvas, file_heading, plain_sentence, repository_summary, route_panel, show_heading, source_panel,
                 start_here, styles)
 
@@ -293,11 +294,12 @@ if load:
             name, data = load_repository(value, remote=(mode == "Public GitHub URL"))
     except (ValueError, OSError) as exc:
         # A failed load leaves nothing from the previous repository on screen.
-        for key in ("repository_data", "route", "focus", "preferred_view", "graph_event", "overview"):
+        for key in ("repository_data", "route", "focus", "preferred_view", "graph_event", "overview",
+                    "navigation_record"):
             st.session_state.pop(key, None)
         st.error(str(exc))
     else:
-        for key in ("route", "focus", "preferred_view", "graph_event"):
+        for key in ("route", "focus", "preferred_view", "graph_event", "navigation_record"):
             st.session_state.pop(key, None)
         st.session_state["repository_data"] = (uuid4().hex, name, data)
         st.session_state["route_revision"] = 0
@@ -347,12 +349,13 @@ with st.form(f"navigation:{repo_id}", border=False):
 
 if lexical or model:
     if question.strip():
-        with st.spinner("Choosing a route through indexed files…", show_time=True) if model else nullcontext():
-            plan = explore(data, question, use_model=model)
         matches = search(data, question, 100)
         exact = data["by_path"].get(question.strip().replace("\\", "/"))
         if exact:
-            matches = [exact] + [item for item in matches if item != exact]
+            matches = [exact] + [item for item in matches if item["path"] != exact["path"]][:99]
+        with st.spinner("Choosing a route through indexed files…", show_time=True) if model else nullcontext():
+            plan = explore(data, question, use_model=model, matches=matches)
+        st.session_state["navigation_record"] = record_navigation(question, matches, plan, exact_path=exact["path"] if exact else None)
         st.session_state["route"] = (question, plan, matches)
         st.session_state["overview"] = False
         st.session_state["preferred_view"] = plan["view"].title()
@@ -363,6 +366,7 @@ if lexical or model:
             st.session_state["focus"] = paths[0]
     else:
         st.session_state.pop("route", None)
+        st.session_state.pop("navigation_record", None)
 
 route = st.session_state.get("route")
 choices = []
@@ -418,7 +422,7 @@ with main:
         selection = st.selectbox("Focus file", choices, index=choices.index(current) if current in choices else 0,
                                  key=f'focus_picker:{repo_id}:{st.session_state["focus_revision"]}')
     with right:
-        views = ["Dependencies", "Symbols", "Source"]
+        views = ["Dependencies", "Symbols", "Source", "Replay"]
         view = st.radio("File view", views, index=views.index(st.session_state.get("preferred_view", "Dependencies")),
                         key=f'view:{repo_id}:{st.session_state["route_revision"]}', horizontal=True)
         st.caption("Dependencies: links. Symbols: declarations. Source: code.")
@@ -538,6 +542,15 @@ with main:
                 st.dataframe(item["symbols"], hide_index=True, width="stretch", column_order=["line", "name", "kind"])
         else:
             st.info("No declarations were recorded for this file.")
+    elif view == "Replay":
+        record = st.session_state.get("navigation_record")
+        if record is None:
+            st.info("Use Find files or Ask Qwen to record a navigation replay.")
+        else:
+            replay = replay_for_file(record, item)
+            revision = st.session_state["route_revision"]
+            canvas(kind="navigation-replay", replay=replay, run_id=f"{repo_id}:{revision}:{selection}",
+                   key=f"file_replay:{repo_id}", default=None)
     else:
         if item["lines"]:
             jump, browse, shown = st.columns([3, 1, 1.6], vertical_alignment="bottom")

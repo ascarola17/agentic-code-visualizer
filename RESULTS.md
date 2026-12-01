@@ -24,6 +24,17 @@ MRR@3 averages the reciprocal rank of the target when it appears in the first th
 
 These four indexes stayed within the overall file and byte budgets. Django recorded one parser failure. CPython recorded six parser failures and skipped four oversized files. Edges count resolved local Python and JavaScript or TypeScript imports. Other source languages contribute inventory and searchable paths. Times cover local indexing through construction of the search index and adjacency lists. [Pinned cases and source anchors](benchmarks/cases.json)
 
+## Bounded agent loop follow-up
+
+On December 1, 2026, the default local `qwen3.5:4b` loop was run once on the same 20 labeled questions and four pinned checkouts using `python evaluate.py --repos <checkout-directory> --output loop-results.json`. All 20 returned valid model routes with no fallback. The model finished immediately on two cases and used at least one tool on 18, totaling 28 bounded source inspections and one refined search.
+
+| Method | First file correct | Target in first three | MRR@3 | Preferred view | Median per question |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Weighted lexical (same run) | 11/20 | 12/20 | 0.575 | 15/20 | 0.5 ms |
+| Bounded Qwen loop | 14/20 | 14/20 | 0.700 | 9/20 | 1.777 s |
+
+The loop exposes auditable search and source-inspection steps in Replay. On this small repeat benchmark it was slower and did not improve accuracy over the earlier single-call Qwen run (15/20 first, 17/20 in the first three); it did find the correct first file more often than lexical search alone. The six separate execution-view cases were 5/6 for rules and 4/6 for the model in the follow-up run. These results are illustrative, not a generalization claim.
+
 ## Large-repository scale check
 
 A pinned TypeScript v5.8.3 sparse checkout containing the compiler and test cases yielded **19,670 indexed source files** and **2,014 local imports**. The first index scanned 27.15 MB in **173.35 s**. Searching that in-memory index for the exact identifier `createScanner` returned `src/compiler/scanner.ts` first in 0.81 ms. Building its two-hop dependency neighborhood took 0.09 ms and returned 45 nodes and 91 edges. The index stayed within the overall cap. The neighborhood reached its rendering cap, which the interface reports.

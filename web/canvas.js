@@ -1033,6 +1033,90 @@ function makePlayback({trace, code, initial_view}) {
   return pause;
 }
 
+function makeNavigationReplay({replay}) {
+  const board = element("section", "board nav-replay", root);
+  const header = element("header", "nav-replay-title", board);
+  element("strong", "", header, "File navigation replay");
+  element("code", "nav-path", header, replay.file);
+  element("p", "nav-query", board, replay.question);
+  const controls = element("div", "nav-replay-controls", board);
+  const back = button(controls, "Back", () => seek(step - 1));
+  const play = button(controls, "Play", toggle);
+  const next = button(controls, "Next", () => seek(step + 1));
+  button(controls, "Restart", () => seek(0));
+  const range = element("input", "nav-range", controls);
+  range.type = "range"; range.min = "0"; range.max = String(replay.steps.length - 1);
+  range.setAttribute("aria-label", "Navigation step");
+  range.addEventListener("input", () => seek(Number(range.value)));
+  const counter = element("span", "nav-counter", controls);
+  const phases = element("div", "nav-phases", board);
+  const markers = replay.steps.map(({label}, index) => button(phases, label, () => seek(index)));
+  const columns = element("div", "nav-columns", board);
+  const evidence = element("section", "nav-panel nav-evidence", columns);
+  evidence.setAttribute("aria-live", "polite");
+  const source = element("section", "nav-panel", columns);
+  element("strong", "", source, "Indexed source preview");
+  element("p", "nav-muted", source, replay.inspected
+    ? "Preview for you. Qwen requested a bounded excerpt of this file; it did not execute it."
+    : "For you to inspect. Not read or executed by Qwen.");
+  const listing = element("div", "nav-listing", source);
+  for (const [offset, line] of replay.source_lines.entries()) {
+    const number = replay.source_start + offset;
+    const row = element("div", number === replay.anchor ? "nav-line anchor" : "nav-line", listing);
+    element("span", "", row, String(number));
+    element("code", "", row, line || " ");
+  }
+  if (!replay.source_lines.length) element("p", "nav-muted", listing, "No source lines to display.");
+  let step = 0, timer;
+  function pause() {
+    clearInterval(timer);
+    timer = undefined;
+    play.textContent = "Play";
+  }
+  function seek(value) { pause(); show(value); }
+  function toggle() {
+    if (timer) { pause(); return; }
+    if (step === replay.steps.length - 1) show(0);
+    play.textContent = "Pause";
+    timer = setInterval(() => {
+      show(step + 1);
+      if (step === replay.steps.length - 1) pause();
+    }, 1100);
+  }
+  function show(value) {
+    step = Math.max(0, Math.min(replay.steps.length - 1, value));
+    const event = replay.steps[step];
+    range.value = String(step);
+    range.setAttribute("aria-valuetext", event.label);
+    counter.textContent = (step + 1) + " / " + replay.steps.length;
+    back.disabled = step === 0; next.disabled = step === replay.steps.length - 1;
+    markers.forEach((marker, index) => marker.setAttribute("aria-pressed", String(index === step)));
+    evidence.replaceChildren();
+    element("h3", "", evidence, event.title);
+    element("p", "nav-muted", evidence, event.note);
+    if (event.metadata) {
+      const list = element("dl", "nav-metadata", evidence);
+      for (const [label, value] of [
+        ["Candidate ID", event.metadata.id],
+        ["Path supplied", event.metadata.path],
+        ["Symbols supplied", event.metadata.symbols.join(", ") || "None"],
+        ["Imports supplied", event.metadata.imports.join(", ") || "None"],
+      ]) {
+        element("dt", "", list, label);
+        element("dd", "", list, String(value));
+      }
+    }
+    if (event.route?.length) {
+      const list = element("ol", "nav-route", evidence);
+      for (const path of event.route) {
+        element("li", path === replay.file ? "selected" : "", list, path);
+      }
+    }
+  }
+  show(0);
+  return pause;
+}
+
 new ResizeObserver(() => requestAnimationFrame(reportHeight)).observe(root);
 window.addEventListener("resize", reportHeight);
 window.addEventListener("message", event => {
@@ -1048,7 +1132,8 @@ window.addEventListener("message", event => {
   cleanup();
   root.replaceChildren();
   try {
-    cleanup = args.kind==="graph" ? makeGraph(args) : makePlayback(args);
+    cleanup = args.kind==="graph" ? makeGraph(args) :
+      args.kind==="navigation-replay" ? makeNavigationReplay(args) : makePlayback(args);
   } catch (error) {
     // A failed draw says so in the panel. It never leaves a blank area.
     console.error(error);
