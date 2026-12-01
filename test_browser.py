@@ -217,6 +217,8 @@ class BrowserTests(unittest.TestCase):
 
     def test_qwen_route_and_fallback(self):
         self.load_fixture()
+        expect(self.page.get_by_role("heading", name="Start here")).to_be_visible()
+        self.page.get_by_role("button", name="helpers.py", exact=True).click()
         expect(self.graph().locator(".node.focus")).to_have_attribute("aria-label", "helpers.py")
         q = self.page.get_by_role("textbox", name="Find files or ask about the code")
         q.fill("Which imports support the main entry point?")

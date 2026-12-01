@@ -12,7 +12,8 @@ import streamlit as st
 from repo_agent import explore
 from repo_index import folder_for, folder_index, folder_neighborhood, neighborhood, search, source_window
 from repo_source import load_repository
-from ui import canvas, file_heading, header, plain_sentence, repository_summary, route_panel, source_panel
+from ui import (canvas, file_heading, header, plain_sentence, repository_summary, route_panel, source_panel,
+                start_here)
 
 
 JS_NAMED_IMPORT = re.compile(r"""import\s*(?:type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']""")
@@ -185,6 +186,43 @@ def direct_graph(data, focus, direction, opened, keep=8, limit=45, edge_cap=220)
     return {"nodes": nodes + folded, "edges": edges, "clipped": clipped or len(edges) - len(folded) >= edge_cap}
 
 
+TEST_FOLDERS = {"test", "tests", "__tests__", "spec", "specs"}
+
+
+def is_test(path):
+    part = PurePosixPath(path)
+    stem = part.name.partition(".")[0]
+    return (bool(TEST_FOLDERS & set(part.parts[:-1])) or stem.startswith("test_") or stem.endswith("_test")
+            or stem == "conftest" or ".test." in part.name or ".spec." in part.name)
+
+
+def repository_overview(data, core_count=5, start_count=6):
+    """Gather a newcomer's first look from the index: folders, the most used files, the files nothing
+    else imports, and questions built from the names of the most used files."""
+    if "overview" not in data:
+        used_by = lambda path: len(data["incoming"].get(path, ()))
+        uses = lambda path: len(data["outgoing"].get(path, ()))
+        folders = Counter(path.partition("/")[0] if "/" in path else "." for path in data["by_path"])
+        core = sorted((path for path in data["by_path"] if used_by(path)), key=lambda path: (-used_by(path), path))[:core_count]
+        starts = sorted((path for path in data["by_path"] if uses(path) and not used_by(path) and not is_test(path)),
+                        key=lambda path: (-uses(path), path))
+        names = short_names([*core, *starts])
+        entry = lambda path, count: {"path": path, "name": names[path], "about": describe_file(data, path), "count": count}
+        asked = [core[index % len(core)] for index in range(3)] if core else []
+        # A package's __init__ file is asked about by the package's name.
+        subject = lambda path: (PurePosixPath(path).parent.name or names[path]) if PurePosixPath(path).stem in {"__init__", "index"} else names[path]
+        data["overview"] = {
+            "folders": [("Repository root" if folder == "." else folder, count)
+                        for folder, count in sorted(folders.items(), key=lambda pair: (-pair[1], pair[0]))],
+            "core": [entry(path, used_by(path)) for path in core],
+            "starts": [entry(path, uses(path)) for path in starts[:start_count]],
+            "more_starts": max(0, len(starts) - start_count),
+            "questions": [template.format(subject(path)) for template, path in zip(
+                ("Which files depend on {}?", "How is {} implemented?", "What does {} declare?"), asked)],
+        }
+    return data["overview"]
+
+
 def describe_nodes(data, graph, focus, cards):
     """Add the details node cards show, using what the index already holds."""
     for node in graph["nodes"]:
@@ -222,7 +260,7 @@ if load:
             name, data = load_repository(value, remote=(mode == "Public GitHub URL"))
     except (ValueError, OSError) as exc:
         # A failed load leaves nothing from the previous repository on screen.
-        for key in ("repository_data", "route", "focus", "preferred_view", "graph_event"):
+        for key in ("repository_data", "route", "focus", "preferred_view", "graph_event", "overview"):
             st.session_state.pop(key, None)
         st.error(str(exc))
     else:
@@ -231,6 +269,7 @@ if load:
         st.session_state["repository_data"] = (uuid4().hex, name, data)
         st.session_state["route_revision"] = 0
         st.session_state["focus_revision"] = 0
+        st.session_state["overview"] = True
         if data["by_path"]:
             st.session_state["focus"] = min(
                 data["by_path"],
@@ -276,6 +315,7 @@ if lexical or model:
         if exact:
             matches = [exact] + [item for item in matches if item != exact]
         st.session_state["route"] = (question, plan, matches)
+        st.session_state["overview"] = False
         st.session_state["preferred_view"] = plan["view"].title()
         st.session_state["route_revision"] += 1
         st.session_state["focus_revision"] += 1
@@ -307,6 +347,20 @@ choices = list(dict.fromkeys(choices + page_paths))
 current = st.session_state.get("focus")
 if current in all_paths and current not in choices:
     choices.insert(0, current)
+
+# Until a question is asked or a file is opened, the page introduces the repository instead of a graph.
+overview = repository_overview(data) if st.session_state.get("overview") and not routed else None
+if overview and overview["core"]:
+    def open_file(path):
+        if path in all_paths:
+            st.session_state.update(focus=path, overview=False)
+            st.session_state["focus_revision"] += 1
+
+    picker = f"overview_picker:{repo_id}"
+    st.selectbox("Focus file", choices, index=None, placeholder="Choose a file to open", key=picker,
+                 on_change=lambda: open_file(st.session_state.get(picker)))
+    start_here(overview, open_file, lambda text: st.session_state.update({f"route_query:{repo_id}": text}))
+    st.stop()
 
 panel, main = st.columns([1, 3.4], gap="medium") if routed else (None, st.container())
 with main:

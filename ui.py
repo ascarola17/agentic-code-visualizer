@@ -1,4 +1,5 @@
 """Shared presentation and Streamlit component boundary."""
+import re
 from html import escape
 from pathlib import Path
 
@@ -19,6 +20,45 @@ def repository_summary(name, stats):
     """Show the repository name over one line of counts, given as (number, singular, plural)."""
     counts = "".join(f"<span><b>{count:,}</b> {one if count == 1 else many}</span>" for count, one, many in stats)
     st.html(f'<div class="cl-repo"><h2>{escape(name)}</h2><p>{counts}</p></div>')
+
+
+def start_here(overview, open_file, ask):
+    """Introduce a repository before any question: its folders, most used files, entry points and
+    example questions. `open_file` opens a file as the focus and `ask` fills the question box."""
+    plural = lambda count, one, many: f"{count:,} {one if count == 1 else many}"
+    # Button labels are Markdown, so names such as __init__.py are escaped to show as written.
+    literal = lambda text: re.sub(r"([\\`*_{}\[\]<>#~$:])", r"\\\1", text)
+
+    def files(section, entries, count_text):
+        for number, entry in enumerate(entries):
+            st.button(literal(entry["name"]), key=f"start_{section}_{number}", type="tertiary", help=entry["path"],
+                      on_click=open_file, args=(entry["path"],))
+            st.caption(" · ".join(part for part in (entry["about"], count_text(entry["count"])) if part))
+
+    st.html('<div class="cl-start"><h3>Start here</h3><p>A first look at this repository, counted from its files '
+            "and imports. Open a file below, or ask a question above.</p></div>")
+    left, right = st.columns(2, gap="medium")
+    with left:
+        with st.container(key="start_folders"):
+            rows = "".join(f"<li><code>{escape(folder)}</code><span>{plural(count, 'file', 'files')}</span></li>"
+                           for folder, count in overview["folders"])
+            st.html(f'<h4>What\'s in this repository</h4><ul class="cl-folders">{rows}</ul>')
+        with st.container(key="start_begin"):
+            st.html("<h4>Where it starts</h4><p>Files that use others but that nothing else imports, leaving out tests.</p>")
+            files("begin", overview["starts"], lambda count: f"uses {plural(count, 'file', 'files')}")
+            if not overview["starts"]:
+                st.caption("Every file here is imported by another.")
+            if overview["more_starts"]:
+                st.caption(f'and {overview["more_starts"]:,} more')
+    with right:
+        with st.container(key="start_core"):
+            st.html("<h4>Core files</h4><p>The files the most other files import.</p>")
+            files("core", overview["core"], lambda count: f"used by {plural(count, 'file', 'files')}")
+        with st.container(key="start_questions"):
+            st.html("<h4>Try a question</h4><p>Each one fills the question box. Then choose Find files or Ask Qwen.</p>")
+            for number, question in enumerate(overview["questions"]):
+                st.button(literal(question), key=f"start_question_{number}", on_click=ask, args=(question,),
+                          width="stretch")
 
 
 def plain_sentence(text):
