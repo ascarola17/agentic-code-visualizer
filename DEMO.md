@@ -11,6 +11,8 @@ Use this as the shot list for the **5:00 MP4** and as the script your team reads
    git clone --depth 1 --branch 8.1.8 https://github.com/pallets/click.git ../click-demo
    ```
 
+   The same command works in a macOS or Linux shell. To print the absolute path to paste into the app, run `(cd ../click-demo && pwd)`.
+
    In **Repositories**, select **Local directory**, enter the absolute path to the Click checkout in **Directory or GitHub URL**, then click **Index repository**. Record at a readable desktop size with notifications off.
 3. Warm up the model once using the question below. Confirm the live take displays **Qwen route**, starts with `src/click/shell_completion.py`, and opens **Source**. Reload the main tab and index Click again so the recorded take starts with an empty question box. Use the same question in both takes.
 
@@ -81,6 +83,13 @@ if (Get-NetTCPConnection -LocalPort 8510,11435 -State Listen -ErrorAction Silent
 $env:OLLAMA_URL = 'http://127.0.0.1:11435'
 $env:OLLAMA_TIMEOUT = '5'
 .\.venv\Scripts\python.exe -m streamlit run dashboard.py --server.port 8510 --server.headless true
+```
+
+On macOS or Linux, open a separate terminal in the CodeLens checkout. The first command lists anything already listening on the two ports and should print nothing. The settings in front of the second command apply to that instance only.
+
+```bash
+lsof -nP -iTCP:8510 -iTCP:11435 -sTCP:LISTEN
+OLLAMA_URL=http://127.0.0.1:11435 OLLAMA_TIMEOUT=5 .venv/bin/python -m streamlit run dashboard.py --server.port 8510 --server.headless true
 ```
 
 Open [the fallback instance](http://127.0.0.1:8510) in a fresh browser tab. Index the same Click checkout and paste the same question. Leave it before the **Ask Qwen** click. Check the warning on a rehearsal take, then reload the fallback tab and index again to reset for recording. After capturing the segment, press **Ctrl+C** in the separate PowerShell window.

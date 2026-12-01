@@ -22,6 +22,14 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m streamlit run dashboard.py
 ```
 
+From the checkout root on macOS or Linux with Python 3.12:
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m streamlit run dashboard.py
+```
+
 Open [CodeLens on localhost](http://127.0.0.1:8502). The deterministic features work offline after installation. Start Ollama with the installed `qwen3.5:4b` model for Qwen-assisted views.
 
 - [Setup, tests, and benchmark commands](SETUP.md)

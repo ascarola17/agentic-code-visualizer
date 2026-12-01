@@ -1,6 +1,7 @@
 # Credits and licenses
 
 - CodeLens is a CS 5390 project by Andi Scarola, Jonathan Kim, Mash Momoh, and Bryan Amato. OpenAI Codex assisted with implementation, tests, benchmark tooling, and documentation.
+- Anthropic's Claude and Claude Code assisted with the UI redesign: the dark theme, the dependency graph layout and node cards, the route panel, the restyled file and playback views, and the related documentation.
 - Streamlit provides the localhost server, widgets, and custom component protocol under Apache-2.0. The graph and playback component code was written for CodeLens. [Streamlit source and license](https://github.com/streamlit/streamlit/blob/develop/LICENSE)
 - Ollama provides local inference under the MIT license. Qwen3.5-4B and Qwen2.5-Coder-7B-Instruct are released under Apache-2.0. Model weights and runtime are obtained separately. [Ollama license](https://github.com/ollama/ollama/blob/main/LICENSE) · [Qwen3.5-4B model](https://huggingface.co/Qwen/Qwen3.5-4B) · [Qwen2.5-Coder-7B-Instruct model](https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct)
 - Playwright is an Apache-2.0 browser test dependency. Git and Python are separately installed tools. [Playwright license](https://github.com/microsoft/playwright-python/blob/main/LICENSE)

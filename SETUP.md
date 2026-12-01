@@ -2,7 +2,7 @@
 
 ## Run the app
 
-Use Python 3.12, Git for public repository checkout, and a modern browser. Chromium is the verified test browser. The frontend ships as HTML, CSS, and JavaScript. Running it requires no Node build or hosted service. All commands below run from the checkout root in PowerShell.
+Use Python 3.12, Git for public repository checkout, and a modern browser. Chromium is the verified test browser. The frontend ships as HTML, CSS, and JavaScript. Running it requires no Node build or hosted service. All commands below run from the checkout root. Each step shows PowerShell first, then the macOS and Linux shell equivalent where one has been verified.
 
 ```powershell
 py -3.12 -m venv .venv
@@ -11,11 +11,30 @@ $python = '.\.venv\Scripts\python.exe'
 & $python -m streamlit run dashboard.py
 ```
 
+On macOS or Linux:
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m streamlit run dashboard.py
+```
+
 The default is `http://127.0.0.1:8502`. Add `--server.port 8503` to the final command if the default port is in use. Use **Repositories** for local folders and public GitHub URLs. Use **Execution** for the trusted Python examples.
 
 ## Ollama
 
 If Ollama is already running in the Windows tray, use that instance. Otherwise, run `ollama serve` in another terminal. Verify the model is installed with `ollama list`. If it is absent and a download is desired, run `ollama pull qwen3.5:4b`.
+
+On macOS, Homebrew installs Ollama. Run `ollama serve` in its own terminal and leave it running, then pull and check the model from another. The model is a 4.0 GB download.
+
+```bash
+brew install ollama
+ollama serve
+ollama pull qwen3.5:4b
+ollama list
+```
+
+On Linux, install Ollama with the installer from [ollama.com](https://ollama.com/download), then use the same `ollama` commands.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -23,7 +42,7 @@ If Ollama is already running in the Windows tray, use that instance. Otherwise, 
 | `MODEL_NAME` | `qwen3.5:4b` | Exact installed tag. Set this to use a different installed model |
 | `OLLAMA_TIMEOUT` | `65` | Socket timeout in seconds, clamped to 1–120 |
 
-Set a variable before starting Streamlit, for example `$env:MODEL_NAME = 'qwen2.5-coder:7b'`. The earlier OpenAI-compatible `MODEL_URL` setting has been replaced by `OLLAMA_URL`. The app calls `/api/chat` with a JSON schema, a 4,096-token context, 100 output tokens, temperature zero, and ten minutes of model keep-alive. It disables thinking for Qwen 3-family models. Repository requests send a question and compact indexed metadata for at most ten files. Execution requests send only aggregate trace statistics and variable names. Playback issues no additional inference requests.
+Set a variable before starting Streamlit, for example `$env:MODEL_NAME = 'qwen2.5-coder:7b'`. On macOS or Linux, put it in front of the command, as in `OLLAMA_TIMEOUT=5 .venv/bin/python -m streamlit run dashboard.py`. The earlier OpenAI-compatible `MODEL_URL` setting has been replaced by `OLLAMA_URL`. The app calls `/api/chat` with a JSON schema, a 4,096-token context, 100 output tokens, temperature zero, and ten minutes of model keep-alive. It disables thinking for Qwen 3-family models. Repository requests send a question and compact indexed metadata for at most ten files. Execution requests send only aggregate trace statistics and variable names. Playback issues no additional inference requests.
 
 On a slow cold start, open `ollama ps` to check processor placement and `ollama list` to check the tag. Try the default 4B model before switching to a larger model. If inference is unavailable, the app displays the failure and uses local lexical ranking or trace rules. The browser can keep working with those deterministic controls.
 
@@ -34,6 +53,15 @@ On a slow cold start, open `ollama ps` to check processor placement and `ollama 
 & $python -m pip install -r requirements-test.txt
 & $python -m playwright install chromium --only-shell
 & $python -m unittest test_browser -v
+```
+
+On macOS or Linux:
+
+```bash
+.venv/bin/python -m unittest test_core test_repo -v
+.venv/bin/python -m pip install -r requirements-test.txt
+.venv/bin/python -m playwright install chromium
+.venv/bin/python -m unittest test_browser -v
 ```
 
 The Chromium suite starts a separate Streamlit process and a deterministic Ollama-compatible fixture on ephemeral loopback ports. The optional runs below use the real pinned Django checkout, public GitHub, and an installed local model.
@@ -47,6 +75,8 @@ $env:CODELENS_BROWSER_LIVE = '1'
 ```
 
 ## Reproduce the evaluation
+
+The commands in this section and the next are written for PowerShell. They have not been run on macOS or Linux.
 
 Use a separate directory for the upstream repositories. The following reads the pinned tags from the checked-in manifest. The evaluator checks each full commit SHA and verifies that the checkout is clean before scoring. These checkouts are inputs and are excluded from the submission archive.
 
