@@ -589,6 +589,9 @@ function makeWalkthrough(player, graph, nodeElements, links, viewport, highlight
       shell.classList.toggle("walk-arrival", shown && hops.get(path) > previous);
       control.setAttribute("tabindex", shown ? "0" : "-1");
     }
+    // A hop that reveals many links draws them without their glow, so they do not pile up.
+    const revealed = step > 0 ? links.filter(({source, target}) => Math.max(hops.get(source), hops.get(target)) === step).length : 0;
+    viewport.classList.toggle("walk-many", revealed > 12);
     for (const {source, target, edge, path} of links) {
       const arrival = Math.max(hops.get(source), hops.get(target));
       edge.classList.toggle("walk-hidden", arrival > step);

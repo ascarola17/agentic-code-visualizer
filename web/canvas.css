@@ -60,6 +60,7 @@ input[type="range"]:focus-visible {outline-offset:3px;}
 .halo {fill:none; stroke:none; stroke-width:7px; stroke-linecap:round; pointer-events:none;}
 .halo.down {stroke:rgba(121,241,129,.22);}
 .halo:has(+ .edge.walk-new) {stroke:rgba(243,201,105,.26);}
+.walk-many .halo:has(+ .edge.walk-new) {stroke:none;}
 .halo:has(+ .edge.dim) {opacity:.25;}
 .halo:has(+ .edge.walk-hidden) {visibility:hidden;}
 .edge.dim {opacity:.14;}

@@ -14,7 +14,7 @@ Use this as the shot list for the **5:00 MP4** and as the script your team reads
    The same command works in a macOS or Linux shell. To print the absolute path to paste into the app, run `(cd ../click-demo && pwd)`.
 
    In **Repositories**, select **Local directory**, enter the absolute path to the Click checkout in **Directory or GitHub URL**, then click **Index repository**. Record at a readable desktop size with notifications off.
-3. Warm up the model once using the question below. Confirm the live take displays **Qwen route**, starts with `src/click/shell_completion.py`, and opens **Source**. Reload the main tab and index Click again so the recorded take starts with an empty question box. Use the same question in both takes.
+3. Warm up the model once using the question below. Confirm the live take displays **Qwen route**, starts with `src/click/shell_completion.py`, and opens **Source**. Reload the main tab and index Click again so the recorded take starts on the **Start here** overview with an empty question box. Use the same question in both takes.
 
    > Which module implements startup dispatch for shell completion across Bash, Zsh and Fish?
 4. Open [Measured results](RESULTS.md#repository-navigation) in a separate tab. Zoom until the **First file correct** and **Median per question** columns are readable. Preload the failure-demo tab using the setup below. Keep the regular working app open throughout.
@@ -22,16 +22,16 @@ Use this as the shot list for the **5:00 MP4** and as the script your team reads
 
 ## 0:00–0:30 · The problem
 
-**Record.** Start on **Repositories** with Click already indexed. Hold on the heading, source-file count, and question field. At **0:23**, move the pointer to **Find files or ask about the code**.
+**Record.** Start on **Repositories** with Click just indexed and the **Start here** overview showing. Hold on the repository name with its source-file count, then point at **Core files**, the files most of Click imports. At **0:23**, move the pointer up to **Find files or ask about the code**.
 
-**Say.** “When you’re new to a codebase, it’s hard to know which file to open first. And when you’re learning Python, a printed answer tells you very little about the steps that produced it. We built CodeLens to make both of those things easier to inspect. I’ll start with Click, a real Python library, and ask where shell completion starts.”
+**Say.** “When you’re new to a codebase, it’s hard to know which file to open first. And when you’re learning Python, a printed answer tells you very little about the steps that produced it. We built CodeLens to make both of those things easier to inspect. I’ll start with Click, a real Python library. CodeLens opens on its core files, and I’ll ask where shell completion starts.”
 
 ## 0:30–1:45 · Qwen chooses a file and view
 
 **Record.**
 
 - **0:30** Paste the exact Click question above into **Find files or ask about the code**. At about **0:42**, click **Ask Qwen**. Hold the screen until the live response appears.
-- **0:55** Point at **Qwen route**, then **Focus file** and the selected **Source** view. If a wait was removed, label the cut and leave the app’s actual reported response time visible.
+- **0:55** Point at the **Qwen route** panel on the left, which shows the model, its response time and the route files, then at **Focus file** and the selected **Source** view. If a wait was removed, label the cut and leave the app’s actual reported response time visible.
 - **1:15** Open **Jump to a declaration** and select **shell_complete · line 17**. Hold on the function in the source panel until **1:45**.
 
 **Say.** “Click supports shell completion across Bash, Zsh, and Fish. I’m asking which module handles that dispatch. CodeLens searches the index first and gives local Qwen a bounded list of candidate files. Qwen ranks those candidates and picks a view. Watch what changes when its response comes back. The route starts at shell completion, and CodeLens opens that file in Source. That is the action the model selected. I can jump to the shell complete declaration and read the implementation. We check the model’s answer against the indexed candidates and the allowed views before the app uses it. That keeps the route tied to code we actually found.”
@@ -41,7 +41,7 @@ Use this as the shot list for the **5:00 MP4** and as the script your team reads
 **Record.**
 
 - **1:45** Under **File view**, click **Dependencies**. Under **Graph level**, select **Walkthrough**. Set **Direction** to **Imports** and confirm **Depth** is **2**.
-- **2:02** Click **Next** once. Hold on **Hop 1 of 2** and point at `core.py`, one of the three direct dependencies.
+- **2:02** Click **Next** once. Hold on **Hop 1 of 2** and point at `core.py`, one of the three direct dependencies in the column beside the focus file.
 - **2:22** Click **Play** to advance to **Hop 2 of 2**. Hold on the completed graph. At **2:40**, move to the top navigation and prepare to click **Execution**.
 
 **Say.** “Once I have the right file, the next question is what it depends on. I switch to the walkthrough and set the direction to Imports. It starts at the selected file. One step reveals three direct dependencies: core, parser, and utils. An arrow from shell completion to core means the source file declares an import that resolves to core. When I play the next hop, the graph reveals the next layer of local imports. The gold motion helps me see which connections appeared at that step.”
@@ -67,7 +67,7 @@ Use this as the shot list for the **5:00 MP4** and as the script your team reads
 **Record.**
 
 - **4:25** Switch to the prepared fallback tab on **port 8510** with Click indexed and the same question already pasted. Click **Ask Qwen** around **4:32**.
-- **4:40** Hold on **Ollama is unreachable on the configured loopback address. Using weighted lexical search.** Point at the recovered **Focus file**, `src/click/shell_completion.py`, and the open **Source** view. At **4:48**, select **shell_complete · line 17** under **Jump to a declaration**.
+- **4:40** Hold on **Ollama is unreachable on the configured loopback address. Using weighted lexical search.** in the left column, above the panel that is now titled **Route**. Point at the recovered **Focus file**, `src/click/shell_completion.py`, and the open **Source** view. At **4:48**, select **shell_complete · line 17** under **Jump to a declaration**.
 - **4:55** Hold on the open source file. End the MP4 at **5:00**.
 
 **Say.** “For this last take, this copy of the app points at a local Ollama endpoint that’s unavailable. It shows the connection failure and tells me it switched to weighted lexical search. On this question, weighted search still finds the shell completion file and opens Source. I can jump to the same declaration. That means the learner can keep exploring the repository even when the model is unavailable.”
