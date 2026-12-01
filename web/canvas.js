@@ -28,10 +28,11 @@ const dirname = path => path.includes("/") ? path.slice(0, path.lastIndexOf("/")
 const FILE_ICON = "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z M14 3v5h5";
 const FOLDER_ICON = "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z";
 // Card sizes are fixed per kind so the layout never depends on font loading.
+// rows: the most cards stacked in one column. gapX and gapY: space between columns and between cards.
 const CARD = {
-  rich: {rows: 3, gapX: 72, gapY: 18},
-  simple: {rows: 5, gapX: 120, gapY: 26},
-  compact: {rows: 9, gapX: 64, gapY: 10},
+  rich: {rows: 3, gapX: 124, gapY: 18},
+  simple: {rows: 5, gapX: 132, gapY: 26},
+  compact: {rows: 10, gapX: 104, gapY: 10},
 };
 const PREVIEW_LINE = 17;
 // Declaration tags: an estimated width decides up front whether two names share a row.
@@ -40,17 +41,179 @@ const tagWidth = name => Math.min(TAG_ROOM, name.length * 6.9 + 18);
 const tagRows = names => !names?.length ? 0 :
   names.length > 1 && tagWidth(names[0]) + TAG_GAP + tagWidth(names[1]) > TAG_ROOM ? 2 : 1;
 
-// A rounded right-angle path through axis-aligned points.
-function elbow(points) {
-  let d = "M" + points[0][0] + " " + points[0][1];
-  for (let i = 1; i < points.length - 1; i++) {
-    const [px, py] = points[i - 1], [cx, cy] = points[i], [nx, ny] = points[i + 1];
-    const r = Math.min(16, Math.hypot(cx - px, cy - py) / 2, Math.hypot(nx - cx, ny - cy) / 2);
-    d += " L" + (cx - Math.sign(cx - px) * r) + " " + (cy - Math.sign(cy - py) * r) +
-      " Q" + cx + " " + cy + " " + (cx + Math.sign(nx - cx) * r) + " " + (cy + Math.sign(ny - cy) * r);
+// Layered left-to-right layout: every import points from one column to a column further right.
+// Returns each node's box and a function that draws the link between two nodes.
+function layoutGraph(graph, focus, sizeOf, metrics) {
+  const paths = graph.nodes.map(node => node.path);
+  const edges = graph.edges.filter(([source, target]) => source !== target);
+  const key = (source, target) => source + "\n" + target;
+  const group = (map, id, value) => map.has(id) ? map.get(id).push(value) : map.set(id, [value]);
+
+  // 1. Rank by longest path. A link that closes an import cycle is left out of the ranking only.
+  const imports = new Map();
+  for (const [source, target] of edges) group(imports, source, target);
+  const cyclic = new Set(), seen = new Map();
+  const visit = path => {
+    seen.set(path, "open");
+    for (const next of imports.get(path) || []) {
+      if (seen.get(next) === "open") cyclic.add(key(path, next));
+      else if (!seen.has(next)) visit(next);
+    }
+    seen.set(path, "done");
+  };
+  for (const path of [focus, ...paths]) if (!seen.has(path)) visit(path);
+  const after = new Map(), waiting = new Map(paths.map(path => [path, 0]));
+  for (const [source, target] of edges) {
+    if (cyclic.has(key(source, target))) continue;
+    group(after, source, target);
+    waiting.set(target, waiting.get(target) + 1);
   }
-  const last = points[points.length - 1];
-  return d + " L" + last[0] + " " + last[1];
+  const rank = new Map(paths.map(path => [path, 0]));
+  const sources = paths.filter(path => !waiting.get(path));
+  for (const queue = [...sources]; queue.length;) {
+    const path = queue.shift();
+    for (const next of after.get(path) || []) {
+      rank.set(next, Math.max(rank.get(next), rank.get(path) + 1));
+      waiting.set(next, waiting.get(next) - 1);
+      if (!waiting.get(next)) queue.push(next);
+    }
+  }
+  // A file nothing imports sits right before the nearest file it imports, which keeps its links short.
+  for (const path of sources) {
+    if (after.has(path)) rank.set(path, Math.min(...after.get(path).map(next => rank.get(next))) - 1);
+  }
+
+  // 2. Turn ranks into columns. A rank with too many cards for one column continues in the next.
+  const columns = [], column = new Map();
+  for (const level of [...new Set(rank.values())].sort((a, b) => a - b)) {
+    const members = paths.filter(path => rank.get(path) === level)
+      .sort((a, b) => Number(after.has(a)) - Number(after.has(b)));
+    const rows = Math.ceil(members.length / Math.ceil(members.length / metrics.rows));
+    for (let start = 0; start < members.length; start += rows) {
+      const part = members.slice(start, start + rows);
+      part.forEach(path => column.set(path, columns.length));
+      columns.push(part);
+    }
+  }
+
+  // 3. A link that skips columns gets a lane in each column it passes, so it runs through a gap
+  //    between cards. Links into the same file share a lane.
+  const chains = new Map(), lanes = new Map(), segments = new Map();
+  for (const [source, target] of edges) {
+    const from = column.get(source), to = column.get(target);
+    if (from === to) continue;
+    const ids = [from < to ? source : target];
+    for (let at = Math.min(from, to) + 1; at < Math.max(from, to); at++) {
+      const id = (from < to ? "→" : "←") + target + "\n" + at;
+      if (!lanes.has(id)) {
+        lanes.set(id, at);
+        columns[at].push(id);
+      }
+      ids.push(id);
+    }
+    ids.push(from < to ? target : source);
+    chains.set(key(source, target), ids);
+    for (let i = 1; i < ids.length; i++) segments.set(key(ids[i - 1], ids[i]), [ids[i - 1], ids[i]]);
+  }
+
+  // 4. Order each column by the average position of its neighbours in the column beside it
+  //    (barycenter method), sweeping right then left, and keep the order with the fewest crossings.
+  const beside = {left: new Map(), right: new Map()};
+  for (const [a, b] of segments.values()) {
+    group(beside.right, a, b);
+    group(beside.left, b, a);
+  }
+  const place = new Map();
+  const number = list => list.forEach((id, index) => place.set(id, (index + .5) / list.length));
+  const columnOf = id => lanes.has(id) ? lanes.get(id) : column.get(id);
+  const crossings = () => {
+    const gaps = new Map();
+    for (const [a, b] of segments.values()) group(gaps, columnOf(a), [place.get(a), place.get(b)]);
+    let total = 0;
+    for (const lines of gaps.values()) {
+      for (let i = 0; i < lines.length; i++) {
+        for (let j = i + 1; j < lines.length; j++) {
+          if ((lines[i][0] - lines[j][0]) * (lines[i][1] - lines[j][1]) < 0) total++;
+        }
+      }
+    }
+    return total;
+  };
+  const sweep = (order, side) => {
+    for (const at of order) {
+      const score = new Map(columns[at].map(id => {
+        const linked = beside[side].get(id);
+        return [id, linked ? linked.reduce((sum, other) => sum + place.get(other), 0) / linked.length : place.get(id)];
+      }));
+      columns[at].sort((a, b) => score.get(a) - score.get(b) || place.get(a) - place.get(b));
+      number(columns[at]);
+    }
+  };
+  columns.forEach(number);
+  const rightward = columns.map((_, index) => index).slice(1);
+  const leftward = columns.map((_, index) => index).slice(0, -1).reverse();
+  let best = columns.map(list => [...list]), fewest = crossings();
+  for (let pass = 0; pass < 8 && fewest; pass++) {
+    sweep(rightward, "left");
+    sweep(leftward, "right");
+    const count = crossings();
+    if (count < fewest) {
+      fewest = count;
+      best = columns.map(list => [...list]);
+    }
+  }
+  columns.forEach((list, index) => list.splice(0, list.length, ...best[index]));
+
+  // 5. Coordinates: columns left to right, each stacked with the same gaps and centred on the row axis.
+  const nodes = new Map(graph.nodes.map(node => [node.path, node]));
+  const boxes = new Map(), points = new Map();
+  const beside_lane = Math.max(metrics.gapY / 2, 14);
+  let edge = 0, top = 0, bottom = 0;
+  columns.forEach((list, at) => {
+    const width = Math.max(...list.filter(id => !lanes.has(id)).map(id => sizeOf(nodes.get(id))[0]));
+    const x = edge + width / 2;
+    edge += width + metrics.gapX;
+    let y = 0, last = null;
+    const placed = list.map(id => {
+      const lane = lanes.has(id), height = lane ? 0 : sizeOf(nodes.get(id))[1];
+      if (last) y += last.height / 2 + height / 2 + (last.lane && lane ? 10 : last.lane || lane ? beside_lane : metrics.gapY);
+      last = {id, lane, height, y};
+      return last;
+    });
+    const shift = (placed[0].y - placed[0].height / 2 + last.y + last.height / 2) / 2;
+    for (const item of placed) {
+      const centre = item.y - shift;
+      top = Math.min(top, centre - item.height / 2);
+      bottom = Math.max(bottom, centre + item.height / 2);
+      if (item.lane) points.set(item.id, {x, y: centre, half: width / 2 + 8});
+      else boxes.set(item.id, {x, y: centre, w: sizeOf(nodes.get(item.id))[0], h: item.height, column: at,
+        layer: nodes.get(item.id).layer});
+    }
+  });
+
+  const curve = (x1, y1, x2, y2) => {
+    const mid = (x1 + x2) / 2;
+    return " C" + mid + " " + y1 + " " + mid + " " + y2 + " " + x2 + " " + y2;
+  };
+  function route(source, target) {
+    const a = boxes.get(source), b = boxes.get(target), ids = chains.get(key(source, target));
+    if (!ids) {
+      // Two files in one column can only link inside an import cycle. That link loops round the side.
+      const ax = a.x + a.w / 2, bx = b.x + b.w / 2, bulge = 34 + Math.min(30, Math.abs(a.y - b.y) / 12);
+      return "M" + ax + " " + a.y + " C" + (ax + bulge) + " " + a.y + " " + (bx + bulge) + " " + b.y + " " + bx + " " + b.y;
+    }
+    // Links run left to right. Only one that closes a cycle runs back, set slightly lower to stay apart.
+    const dir = a.column < b.column ? 1 : -1, drop = dir < 0 ? 12 : 0;
+    let px = a.x + dir * a.w / 2, py = a.y + drop, d = "M" + px + " " + py;
+    for (const id of dir > 0 ? ids.slice(1, -1) : ids.slice(1, -1).reverse()) {
+      const lane = points.get(id);
+      d += curve(px, py, lane.x - dir * lane.half, lane.y) + " H" + (lane.x + dir * lane.half);
+      px = lane.x + dir * lane.half;
+      py = lane.y;
+    }
+    return d + curve(px, py, b.x - dir * b.w / 2, b.y + drop);
+  }
+  return {boxes, route, top, bottom, left: -40, right: edge - metrics.gapX + 80};
 }
 
 function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple"}) {
@@ -98,94 +261,7 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple"})
     return [230, 133 + (rows ? 9 + rows * 23 + (rows - 1) * TAG_GAP : 0)];
   };
 
-  // Columns: the focus lane in the middle, importers to the left, imports to the right.
-  const layers = new Map();
-  for (const node of graph.nodes) {
-    if (!layers.has(node.layer)) layers.set(node.layer, []);
-    layers.get(node.layer).push(node);
-  }
-  // The focus sits in the middle of its own lane, with any other same-level files around it.
-  const level = layers.get(0).filter(node => node.path !== focus);
-  const above = level.slice(0, Math.floor(level.length / 2));
-  const columns = [{lane: 0, nodes: [...above, ...layers.get(0).filter(node => node.path === focus),
-    ...level.slice(above.length)], stagger: 0}];
-  for (const side of [-1, 1]) {
-    let lane = side;
-    const distances = [...layers.keys()].filter(layer => Math.sign(layer) === side)
-      .sort((a, b) => Math.abs(a) - Math.abs(b));
-    for (const distance of distances) {
-      const nodes = layers.get(distance);
-      const parts = Math.ceil(nodes.length / metrics.rows);
-      const rows = Math.ceil(nodes.length / parts);
-      for (let start = 0, part = 0; start < nodes.length; start += rows, part++) {
-        // Alternate columns sit half a row apart so their links run through the gaps of the column in front.
-        columns.push({lane, nodes: nodes.slice(start, start + rows), stagger: parts === 1 ? 0 : part % 2 ? .25 : -.25});
-        lane += side;
-      }
-    }
-  }
-  const widths = new Map(columns.map(column => [column.lane, Math.max(...column.nodes.map(node => sizeOf(node)[0]))]));
-  const centers = new Map([[0, 0]]);
-  for (const side of [-1, 1]) {
-    for (let lane = side; widths.has(lane); lane += side) {
-      centers.set(lane, centers.get(lane - side) +
-        side * (widths.get(lane - side) / 2 + metrics.gapX + widths.get(lane) / 2));
-    }
-  }
-  const slot = Math.max(0, ...graph.nodes.filter(node => node.path !== focus).map(node => sizeOf(node)[1])) + metrics.gapY;
-  const boxes = new Map();
-  for (const {lane, nodes, stagger} of columns) {
-    if (lane === 0) {
-      const heights = nodes.map(node => sizeOf(node)[1]);
-      let top = -(heights.reduce((sum, height) => sum + height, 0) + metrics.gapY * (nodes.length - 1)) / 2;
-      nodes.forEach((node, index) => {
-        boxes.set(node.path, {x: 0, y: top + heights[index] / 2, w: sizeOf(node)[0], h: heights[index], lane, layer: node.layer});
-        top += heights[index] + metrics.gapY;
-      });
-    } else {
-      nodes.forEach((node, index) => {
-        const [w, h] = sizeOf(node);
-        boxes.set(node.path, {x: centers.get(lane), w, h, lane, layer: node.layer,
-          y: (index - (nodes.length - 1) / 2 + stagger) * slot});
-      });
-    }
-  }
-  const middle = [...boxes.values()].filter(box => box.lane === 0);
-  const middleTop = Math.min(...middle.map(box => box.y - box.h / 2));
-  const middleBottom = Math.max(...middle.map(box => box.y + box.h / 2));
-  const turn = side => side * (widths.get(0) / 2 + metrics.gapX / 2);
-  const around = {over: 0, under: 0};
-  let routeTop = 0, routeBottom = 0;
-
-  function route(a, b) {
-    if (a.lane === b.lane) {
-      const side = a.lane < 0 ? -1 : 1;
-      const ax = a.x + side * a.w / 2, bx = b.x + side * b.w / 2;
-      const bulge = side * (30 + Math.min(26, Math.abs(a.y - b.y) / 14));
-      return "M" + ax + " " + a.y + " C" + (ax + bulge) + " " + a.y + " " + (bx + bulge) + " " + b.y + " " + bx + " " + b.y;
-    }
-    const dir = a.x < b.x ? 1 : -1;
-    const sx = a.x + dir * a.w / 2, ex = b.x - dir * b.w / 2;
-    if (a.lane * b.lane < 0) {
-      // A link between the two sides goes around the focus lane instead of behind the focus card.
-      const over = a.y + b.y < 0 || (a.y + b.y === 0 && around.over <= around.under);
-      const level = over ? middleTop - 22 - 11 * around.over++ : middleBottom + 22 + 11 * around.under++;
-      routeTop = Math.min(routeTop, level);
-      routeBottom = Math.max(routeBottom, level);
-      return elbow([[sx, a.y], [turn(-dir), a.y], [turn(-dir), level], [turn(dir), level], [turn(dir), b.y], [ex, b.y]]);
-    }
-    if (Math.abs(a.lane - b.lane) > 1) {
-      // The outer end runs straight past the columns between, then curves into the near end.
-      if (Math.abs(a.lane) > Math.abs(b.lane)) {
-        const next = b.lane - dir, hx = centers.get(next) + dir * (widths.get(next) / 2 + 10), mid = (hx + ex) / 2;
-        return "M" + sx + " " + a.y + " H" + hx + " C" + mid + " " + a.y + " " + mid + " " + b.y + " " + ex + " " + b.y;
-      }
-      const next = a.lane + dir, hx = centers.get(next) - dir * (widths.get(next) / 2 + 10), mid = (sx + hx) / 2;
-      return "M" + sx + " " + a.y + " C" + mid + " " + a.y + " " + mid + " " + b.y + " " + hx + " " + b.y + " H" + ex;
-    }
-    const mid = (sx + ex) / 2;
-    return "M" + sx + " " + a.y + " C" + mid + " " + a.y + " " + mid + " " + b.y + " " + ex + " " + b.y;
-  }
+  const {boxes, route, top, bottom, left, right} = layoutGraph(graph, focus, sizeOf, metrics);
 
   const links = [], nodeElements = new Map();
   let hovered = null, keyboard = null;
@@ -216,10 +292,11 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple"})
     status.textContent = active ? label + " · " + incoming + " incoming · " + outgoing + " outgoing shown" :
       walkthrough ? "Select a revealed file to start a new walkthrough." : "Hover or tab to inspect a node. Drag to pan.";
   }
-  for (const [source, target, count = 1] of graph.edges) {
-    const a = boxes.get(source), b = boxes.get(target);
+  // The focus file's own links are drawn last so they stay on top where links share a lane.
+  const touchesFocus = ([source, target]) => Number(source === focus || target === focus);
+  for (const [source, target, count = 1] of [...graph.edges].sort((a, b) => touchesFocus(a) - touchesFocus(b))) {
     const side = source === focus ? "down" : target === focus ? "up" : "other";
-    const path = route(a, b);
+    const path = route(source, target);
     const edge = svg("path", {d: path, class: "edge " + side, "data-side": side}, viewport);
     if (grouped) {
       edge.style.setProperty("--weight", Math.min(2.5, Math.log2(count) * .4));
@@ -330,11 +407,6 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple"})
     });
   }
 
-  const all = [...boxes.values()];
-  const left = Math.min(...all.map(box => box.x - box.w / 2)) - 40;
-  const right = Math.max(...all.map(box => box.x + box.w / 2)) + 40;
-  const top = Math.min(routeTop, ...all.map(box => box.y - box.h / 2));
-  const bottom = Math.max(routeBottom, ...all.map(box => box.y + box.h / 2));
   let x = 0, y = 0, scale = 1, drag;
   function draw() {
     viewport.setAttribute("transform", "translate(" + x + " " + y + ") scale(" + scale + ")");
