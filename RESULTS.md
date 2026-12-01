@@ -59,7 +59,7 @@ Ollama reported 100% GPU placement and 4,096 context tokens for the default mode
 
 ## Software verification
 
-- **23 unit tests** covered Python and JavaScript or TypeScript resolution, exact symbol search, index caps and deep Windows paths, source windows, folder aggregation, graph direction and cycles, decision validation and fallback, trace state changes, exceptions, Unicode output, runtime timeout, and trace limits.
+- **28 unit tests** (`test_core`, `test_repo`, `test_repo_replay`) covered Python and JavaScript or TypeScript resolution, exact symbol search, index caps and deep Windows paths, source windows, folder aggregation, graph direction and cycles, decision validation and fallback, the bounded agent loop's tool validation and step budget, replay provenance, trace state changes, exceptions, Unicode output, runtime timeout, and trace limits.
 - **Nine Chromium workflows** covered local and public GitHub indexing, real Django navigation, graph refocusing, Fit all, weighted folder highlighting and drill-down, dependency walkthrough playback, source and symbol views, the model route and fallback through an HTTP fixture, playback controls and changes, the recursive runtime call tree, and repository replacement at mobile width.
 - **Two live-model Chromium checks** repeated repository routing and execution playback against the installed Ollama instance.
 - The 3,601-file generated unit fixture also exercised search beyond the original 3,000-file boundary.

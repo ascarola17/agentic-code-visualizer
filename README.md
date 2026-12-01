@@ -1,6 +1,6 @@
 # CodeLens
 
-CodeLens is a local workspace for exploring repository structure and studying small Python executions. It was built for CS 5390 by Andi Scarola, Jonathan Kim, Mash Momoh, and Bryan Amato.
+CodeLens is a local workspace for exploring repository structure and studying small Python executions. It was built for CS 4390/5390 by Andi Scarola, Jonathan Kim, Mash Momoh, and Bryan Amato.
 
 ## Repositories
 
