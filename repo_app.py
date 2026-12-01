@@ -12,8 +12,8 @@ import streamlit as st
 from repo_agent import explore
 from repo_index import folder_for, folder_index, folder_neighborhood, neighborhood, search, source_window
 from repo_source import load_repository
-from ui import (canvas, file_heading, header, plain_sentence, repository_summary, route_panel, show_steps,
-                source_panel, start_here)
+from ui import (canvas, file_heading, plain_sentence, repository_summary, route_panel, show_heading, source_panel,
+                start_here, styles)
 
 
 JS_NAMED_IMPORT = re.compile(r"""import\s*(?:type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']""")
@@ -244,9 +244,15 @@ def describe_nodes(data, graph, focus, cards):
                         imported_by=len(data["incoming"].get(focus, ())))
 
 
-header("Explore a codebase", "Find your way from a question to the files, symbols, and imports behind it.")
-# The guide is drawn once the page knows which step it is on.
-guide = st.empty()
+styles()
+# The heading and guide are drawn once the page knows what is loaded and which step it is on.
+top = st.empty()
+
+
+def show_top(step=None, compact=True):
+    show_heading(top, "Explore a codebase", "Find your way from a question to the files, symbols, and imports behind it.",
+                 step, compact)
+
 
 with st.form("repository", border=False):
     source, location, submit = st.columns([1.2, 3, 1.1], vertical_alignment="bottom")
@@ -284,7 +290,7 @@ if "repository_data" not in st.session_state:
         '<span>Python and JavaScript / TypeScript include symbols and local import graphs. '
         'Other supported source files appear in the index.</span></div>', unsafe_allow_html=True,
     )
-    show_steps(guide)
+    show_top(compact=False)
     st.stop()
 
 repo_id, name, data = st.session_state["repository_data"]
@@ -300,7 +306,7 @@ if data["skipped"]:
     st.caption("Index notes · " + " · ".join(f"{n:,} {label}" for label, n in sorted(data["skipped"].items())))
 if not data["files"]:
     st.info("No supported source files were indexed.")
-    show_steps(guide)
+    show_top()
     st.stop()
 
 with st.form(f"navigation:{repo_id}", border=False):
@@ -364,7 +370,7 @@ if overview and overview["core"]:
     st.selectbox("Focus file", choices, index=None, placeholder="Choose a file to open", key=picker,
                  on_change=lambda: open_file(st.session_state.get(picker)))
     start_here(overview, open_file, lambda text: st.session_state.update({f"route_query:{repo_id}": text}))
-    show_steps(guide, 1)
+    show_top(1)
     st.stop()
 
 panel, main = st.columns([1, 3.4], gap="medium") if routed else (None, st.container())
@@ -380,7 +386,7 @@ with main:
         st.caption("Dependencies: links. Symbols: declarations. Source: code.")
     st.session_state["focus"] = selection
     # Reading a file is step two. Its connections are step three.
-    show_steps(guide, 3 if view == "Dependencies" else 2)
+    show_top(3 if view == "Dependencies" else 2)
     item = all_paths[selection]
     place = folder_for(selection) if "/" in selection else "Repository root"
 

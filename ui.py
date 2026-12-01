@@ -10,10 +10,17 @@ ROOT = Path(__file__).resolve().parent
 canvas = components.declare_component("codelens_canvas", path=str(ROOT / "web"))
 
 
-def header(title, description):
+def styles():
     st.markdown((ROOT / "web" / "app.css").read_text(encoding="utf-8"), unsafe_allow_html=True)
-    st.markdown(f'<header class="cl-hero"><div class="cl-brand">CodeLens</div>'
-                f'<h1>{title}</h1><p>{description}</p></header>', unsafe_allow_html=True)
+
+
+def heading(title, description):
+    return f'<header class="cl-hero"><div class="cl-brand">CodeLens</div><h1>{title}</h1><p>{description}</p></header>'
+
+
+def header(title, description):
+    styles()
+    st.markdown(heading(title, description), unsafe_allow_html=True)
 
 
 def repository_summary(name, stats):
@@ -25,12 +32,14 @@ def repository_summary(name, stats):
 STEPS = ("Ask a question", "Read the file it opens", "See what it connects to")
 
 
-def show_steps(place, current=None):
-    """Draw the three-step guide into a placeholder, marking the step the page is on, if any."""
+def show_heading(place, title, description, current=None, compact=False):
+    """Draw the page heading and the three-step guide into a placeholder, marking the step the page is
+    on, if any. With `compact` they share one row, which leaves the room to a loaded repository."""
     now, later = '<li class="cl-now" aria-current="step">', "<li>"
     items = "".join(f"{now if number == current else later}<b>{number}.</b> {text}</li>"
                     for number, text in enumerate(STEPS, 1))
-    place.markdown(f'<ol class="cl-steps" aria-label="How to use this page">{items}</ol>', unsafe_allow_html=True)
+    place.markdown(f'<div class="cl-top{" cl-compact" if compact else ""}">{heading(title, description)}'
+                   f'<ol class="cl-steps" aria-label="How to use this page">{items}</ol></div>', unsafe_allow_html=True)
 
 
 def start_here(overview, open_file, ask):
