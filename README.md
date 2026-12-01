@@ -37,4 +37,3 @@ Open [CodeLens on localhost](http://127.0.0.1:8502). The deterministic features 
 - [Measured evaluation and test evidence](RESULTS.md)
 - [Open-source credits](CREDITS.md)
 - [Frontend design system](DESIGN.md)
-- [Five-minute demo script and recording cues](DEMO.md)
