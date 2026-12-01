@@ -12,7 +12,7 @@ import streamlit as st
 from repo_agent import explore
 from repo_index import folder_for, folder_index, folder_neighborhood, neighborhood, search, source_window
 from repo_source import load_repository
-from ui import canvas, file_heading, header, repository_summary, route_panel, source_panel
+from ui import canvas, file_heading, header, plain_sentence, repository_summary, route_panel, source_panel
 
 
 JS_NAMED_IMPORT = re.compile(r"""import\s*(?:type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']""")
@@ -134,6 +134,26 @@ def ranked_symbols(data, path):
             key=lambda symbol: (-symbol["uses"], plain(symbol["name"]) != plain(stem),
                                 -spans.get((symbol["name"], symbol["line"]), 1), symbol["line"]))
     return ranked[path]
+
+
+def short_names(paths):
+    """Name each file by its last part, adding its folder where that alone would not tell files apart."""
+    parts = {path: PurePosixPath(path) for path in paths}
+    shared = Counter(part.name for part in parts.values())
+    return {path: part.name if shared[part.name] == 1 and part.stem not in {"__init__", "index"}
+            else "/".join(part.parts[-2:]) for path, part in parts.items()}
+
+
+def connection_sentence(name, uses, used_by, one="file", many="files", shown=4):
+    """Say in one plain sentence what the focus uses and what uses it, most connected first."""
+    def listing(names):
+        more = len(names) - shown
+        return (f'{len(names):,} {one if len(names) == 1 else many} ({", ".join(names[:shown])}'
+                f'{f" and {more:,} more" if more > 0 else ""})')
+
+    left = f"uses {listing(uses)}" if uses else f"uses no other {one} in this repository"
+    right = f"is used by {listing(used_by)}" if used_by else f"is not used by any other {one}"
+    return f"{name} {left} and {right}."
 
 
 def describe_nodes(data, graph, focus, cards):
@@ -298,6 +318,19 @@ with main:
                 st.caption("Arrows point to imported files. Select a file to refocus.")
         if graph["clipped"]:
             st.caption("Graph reached its 45-node or 220-connection limit. Change direction or focus to see more.")
+        # One sentence says what the focus is connected to, counted from the index and never written by a model.
+        if grouped:
+            label = lambda folder: "Repository root" if folder == "." else folder
+            plain_sentence(connection_sentence(label(focus), [label(folder) for folder in folders["outgoing"].get(focus, ())],
+                                               [label(folder) for folder in folders["incoming"].get(focus, ())],
+                                               "folder", "folders"))
+        else:
+            busiest = lambda paths: sorted(paths, key=lambda path: (
+                -(len(data["incoming"].get(path, ())) + len(data["outgoing"].get(path, ()))), path))
+            uses, used_by = busiest(data["outgoing"].get(focus, ())), busiest(data["incoming"].get(focus, ()))
+            names = short_names([focus, *uses, *used_by])
+            plain_sentence(connection_sentence(names[focus], [names[path] for path in uses],
+                                               [names[path] for path in used_by]))
         # Detailed cards suit up to eight nodes. Larger graphs, walkthroughs and folders show a name and
         # place, and crowded graphs fall back to name-only cards.
         size = len(graph["nodes"])

@@ -21,6 +21,11 @@ def repository_summary(name, stats):
     st.html(f'<div class="cl-repo"><h2>{escape(name)}</h2><p>{counts}</p></div>')
 
 
+def plain_sentence(text):
+    """Show one computed sentence that explains the view below it."""
+    st.html(f'<p class="cl-sentence">{escape(text)}</p>')
+
+
 def route_panel(decision, matches, focus, shown=10, about=lambda path: ""):
     """Show how a question was routed: who chose, the ordered files, the view, and the search matches.
 
