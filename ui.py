@@ -22,6 +22,17 @@ def repository_summary(name, stats):
     st.html(f'<div class="cl-repo"><h2>{escape(name)}</h2><p>{counts}</p></div>')
 
 
+STEPS = ("Ask a question", "Read the file it opens", "See what it connects to")
+
+
+def show_steps(place, current=None):
+    """Draw the three-step guide into a placeholder, marking the step the page is on, if any."""
+    now, later = '<li class="cl-now" aria-current="step">', "<li>"
+    items = "".join(f"{now if number == current else later}<b>{number}.</b> {text}</li>"
+                    for number, text in enumerate(STEPS, 1))
+    place.markdown(f'<ol class="cl-steps" aria-label="How to use this page">{items}</ol>', unsafe_allow_html=True)
+
+
 def start_here(overview, open_file, ask):
     """Introduce a repository before any question: its folders, most used files, entry points and
     example questions. `open_file` opens a file as the focus and `ask` fills the question box."""

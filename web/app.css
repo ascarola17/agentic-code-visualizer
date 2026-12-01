@@ -45,6 +45,16 @@
 .cl-hero p {color: var(--cl-muted); font-size: 1rem; font-weight: 300; margin: 0; max-width: 46rem;}
 .cl-brand {font: 600 .82rem var(--cl-mono); color: var(--cl-accent); letter-spacing: .02em;}
 
+/* Three-step guide */
+ol.cl-steps {list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 .4rem; padding: 0;}
+ol.cl-steps li {display: flex; align-items: center; gap: 6px; margin: 0; padding: 6px 14px; border-radius: 12px;
+  border: 1px solid var(--cl-line-soft); background: rgba(255,255,255,.03); font-size: .88rem; font-weight: 300;
+  color: var(--cl-muted);}
+ol.cl-steps b {font-weight: 500;}
+ol.cl-steps li.cl-now {border-color: rgba(121,241,129,.5); background: rgba(121,241,129,.12); color: var(--cl-text);
+  font-weight: 400;}
+ol.cl-steps li.cl-now b {color: var(--cl-accent);}
+
 /* Repository name and counts */
 .cl-repo {display: flex; flex-direction: column; gap: .45rem; margin: .5rem 0 .2rem;}
 .cl-repo h2 {margin: 0; padding: 0; font-size: 1.9rem; font-weight: 300; letter-spacing: -.01em; line-height: 1.15;
