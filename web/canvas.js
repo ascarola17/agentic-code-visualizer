@@ -123,9 +123,11 @@ function layoutGraph(graph, focus, sizeOf, metrics, mode) {
   for (const level of [...new Set(rank.values())].sort((a, b) => a - b)) {
     const members = paths.filter(path => rank.get(path) === level)
       .sort((a, b) => Number(after.has(a)) - Number(after.has(b)));
-    const rows = Math.ceil(members.length / Math.ceil(members.length / metrics.rows));
-    for (let start = 0; start < members.length; start += rows) {
-      const part = members.slice(start, start + rows);
+    const rows = Math.ceil(members.length / Math.ceil(members.length / metrics.rows)), parts = [];
+    for (let start = 0; start < members.length; start += rows) parts.push(members.slice(start, start + rows));
+    // Left of a focus, the first and most connected column sits nearest to it.
+    if (direct && level < rank.get(focus)) parts.reverse();
+    for (const part of parts) {
       part.forEach(path => column.set(path, columns.length));
       columns.push(part);
     }
@@ -141,6 +143,7 @@ function layoutGraph(graph, focus, sizeOf, metrics, mode) {
   }
   const links = [...pairs.values()];
   const lanes = new Map(), segments = new Map(), ports = new Map(), focusColumn = column.get(focus);
+  const ownLane = new Map();   // in a graph of the focus and its neighbours: the focus link each lane carries
   const attach = (path, side, link) => {
     if (!ports.has(path)) ports.set(path, {left: [], right: []});
     ports.get(path)[side].push(link);
@@ -155,13 +158,17 @@ function layoutGraph(graph, focus, sizeOf, metrics, mode) {
       continue;
     }
     [link.left, link.right] = from < to ? [link.source, link.target] : [link.target, link.source];
-    const bundle = from < to || link.mutual ? "→" + link.right : "←" + link.left;
+    // Around a focus, each of its links that passes a column has a lane of its own there. Elsewhere links
+    // into the same file share one.
+    const own = direct && (link.source === focus || link.target === focus);
+    const bundle = own ? "•" + key(link.left, link.right) : from < to || link.mutual ? "→" + link.right : "←" + link.left;
     link.ids = [link.left];
     for (let at = Math.min(from, to) + 1; at < Math.max(from, to); at++) {
       const id = bundle + "\n" + at;
       if (!lanes.has(id)) {
         lanes.set(id, at);
         columns[at].push(id);
+        if (own) ownLane.set(id, link);
       }
       link.ids.push(id);
     }
@@ -208,22 +215,38 @@ function layoutGraph(graph, focus, sizeOf, metrics, mode) {
   };
   columns.forEach(number);
   const every = columns.map((_, index) => index);
-  let best = columns.map(list => [...list]), fewest = crossings();
-  for (let pass = 0; pass < 8 && fewest; pass++) {
-    sweep(every.slice(1), "left");
-    sweep(every.slice(0, -1).reverse(), "right");
-    const count = crossings();
-    if (count < fewest) {
-      fewest = count;
-      best = columns.map(list => [...list]);
-    }
-  }
-  columns.forEach((list, index) => list.splice(0, list.length, ...best[index]));
-  columns.forEach(number);
   if (direct) {
-    // One last sweep outwards from the focus puts every column in the order its links arrive, so they fan out without crossing.
-    sweep(every.filter(at => at > focusColumn), "left");
-    sweep(every.filter(at => at < focusColumn).reverse(), "right");
+    // Around a focus the cards keep the order they came in, most connected first. Where a side needs a
+    // second column, each of its links passes the first column through the gap beside its own row, so
+    // no two share a lane and none cross.
+    const cardsIn = at => columns[at].filter(id => !lanes.has(id));
+    for (const at of every) {
+      if (at === focusColumn) continue;
+      const cards = cardsIn(at), row = new Map(cards.map((id, index) => [id, (index + .5) / cards.length]));
+      for (const id of columns[at]) {
+        if (!lanes.has(id)) continue;
+        const link = ownLane.get(id);
+        if (!link) {
+          row.set(id, 2);   // a lane shared by links that are hidden until a card is pointed at goes last
+          continue;
+        }
+        const end = at > focusColumn ? link.right : link.left, peers = cardsIn(column.get(end));
+        row.set(id, (peers.indexOf(end) + .5) / peers.length + .001 * Math.abs(column.get(end) - at));
+      }
+      columns[at].sort((a, b) => row.get(a) - row.get(b));
+    }
+  } else {
+    let best = columns.map(list => [...list]), fewest = crossings();
+    for (let pass = 0; pass < 8 && fewest; pass++) {
+      sweep(every.slice(1), "left");
+      sweep(every.slice(0, -1).reverse(), "right");
+      const count = crossings();
+      if (count < fewest) {
+        fewest = count;
+        best = columns.map(list => [...list]);
+      }
+    }
+    columns.forEach((list, index) => list.splice(0, list.length, ...best[index]));
   }
 
   // 5. Coordinates: columns left to right, each stacked with the same gaps and centred on the row axis.
@@ -351,6 +374,15 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
   svg("path", {d: "M0 6 L7 2 L7 10 Z M30 6 L23 2 L23 10 Z", fill: MUTUAL}, sample);
   both.append("Uses each other");
   element("span", "graph-key other", footer, "Other imports");
+  if (grouped) {
+    // Between folders a line stands for every file import across them, and is thicker for more.
+    const thick = element("span", "", footer);
+    thick.style.cssText = "display:inline-flex;align-items:center;gap:8px";
+    const scale = svg("svg", {width: 30, height: 12, viewBox: "0 0 30 12", "aria-hidden": "true"}, thick);
+    svg("path", {d: "M0 6 H12", stroke: "#d1d1d1", "stroke-width": 1.2}, scale);
+    svg("path", {d: "M17 6 H30", stroke: "#d1d1d1", "stroke-width": 4}, scale);
+    thick.append("Thicker line, more file imports");
+  }
   const definitions = svg("defs", {}, scene);
   // Each colour has an arrowhead for the end of a link and a mirrored one for its start.
   for (const [id, color] of [["up", "#d1d1d1"], ["down", "#79f181"], ["new", "#f3c969"], ["both", MUTUAL]]) {
@@ -379,7 +411,8 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
   };
 
   const {boxes, links: drawn, top, bottom, left, right} = layoutGraph(graph, focus, sizeOf,
-    walkthrough ? {...metrics, rows: kind === "compact" ? 10 : 7} : metrics, walkthrough ? "hops" : direct ? "direct" : "layered");
+    walkthrough || (grouped && direct) ? {...metrics, rows: kind === "compact" ? 10 : 7} : metrics,
+    walkthrough ? "hops" : direct ? "direct" : "layered");
 
   const links = [], nodeElements = new Map();
   let hovered = null, keyboard = null;
@@ -488,7 +521,7 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
     id: Date.now().toString() + Math.random().toString()}, dataType: "json"});
   for (const node of graph.nodes) {
     const {path} = node, box = boxes.get(path), isFocus = path === focus;
-    const moreText = node.more ? node.count.toLocaleString() + (node.count === 1 ? " more file" : " more files") : "";
+    const moreText = node.more ? node.count.toLocaleString() + " more " + unit + (node.count === 1 ? "" : "s") : "";
     const accessibleName = node.more ? moreText : grouped && path === "." ? "Repository root" : path;
     const name = grouped ? node.label || path : basename(path);
     const where = grouped ? node.subtitle || "" : dirname(path) || "Repository root";
@@ -510,7 +543,7 @@ function makeGraph({graph, focus, grouped, walkthrough, cards: kind = "simple", 
       if (!node.open) control.setAttribute("aria-disabled", "true");
       element("span", "name", face, moreText);
       if (kind !== "compact") element("span", "where", face, !node.open ? "Change the focus to see them" :
-        node.more === "imports" ? "Show the other files this one uses" : "Show the other files that use this one");
+        node.more === "imports" ? "Show the other " + unit + "s this one uses" : "Show the other " + unit + "s that use this one");
     } else if (kind === "compact") {
       element("i", "dot", face);
       element("span", "name", face, name);

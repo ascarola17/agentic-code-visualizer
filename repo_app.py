@@ -168,17 +168,23 @@ def connection_sentence(name, uses, used_by, one="file", many="files", shown=4):
     return f"{name} {left} and {right}."
 
 
-def direct_graph(data, focus, direction, opened, keep=8, limit=45, edge_cap=220):
-    """Build the focus file's own graph: its most connected direct neighbours, with the rest of each
-    side folded into one card that reads "N more files". A side listed in `opened` shows all of its files."""
-    busy = lambda path: (-(len(data["incoming"].get(path, ())) + len(data["outgoing"].get(path, ()))), path)
+def direct_graph(data, focus, direction, opened, keep=8, per_side=False, busy=None, limit=45, edge_cap=220):
+    """Build the focus's own graph: its most connected direct neighbours, with the rest of each side
+    folded into one card that reads "N more". A side listed in `opened` shows all of its members.
+
+    `data` holds "outgoing" and "incoming" maps, for files or for folders. `keep` neighbours stay
+    in view across both sides, or on each side with `per_side`. `busy` is the sort key that puts the
+    most connected first.
+    """
+    busy = busy or (lambda path: (-(len(data["incoming"].get(path, ())) + len(data["outgoing"].get(path, ()))), path))
     sides = {}
     if direction != "Imported by":
         sides["imports"] = sorted(data["outgoing"].get(focus, ()), key=busy)
     if direction != "Imports":
         sides["importers"] = sorted((path for path in data["incoming"].get(focus, ())
                                      if path not in sides.get("imports", ())), key=busy)
-    kept = set(sorted((path for members in sides.values() for path in members), key=busy)[:keep])
+    kept = ({path for members in sides.values() for path in members[:keep]} if per_side else
+            set(sorted((path for members in sides.values() for path in members), key=busy)[:keep]))
     nodes, folded, room, clipped = [{"path": focus, "layer": 0, "hops": 0}], [], limit - 1, False
     for side, members in sides.items():
         layer = 1 if side == "imports" else -1
@@ -439,7 +445,23 @@ with main:
             folders = data["folder_index"]
             focus = folder_for(selection)
             by_node = folders["by_path"]
-            graph = folder_neighborhood(folders, focus, direction=direction, depth=depth)
+            opened_key = f"graph_opened:{repo_id}:folders:{focus}"
+            if depth > 1:
+                graph = folder_neighborhood(folders, focus, direction=direction, depth=depth)
+            else:
+                # At depth 1 the folder graph follows the file graph: up to eight neighbours a side, the rest folded.
+                weight = lambda folder: (folders["weights"].get((folder, focus), 0) + folders["weights"].get((focus, folder), 0))
+                graph = direct_graph(folders, focus, direction, st.session_state.get(opened_key, ()), per_side=True,
+                                     busy=lambda folder: (-weight(folder), folder))
+                listed = [node["path"] for node in graph["nodes"] if "more" not in node]
+                names = short_names([folder for folder in listed if folder != "."])
+                for node in graph["nodes"]:
+                    if "more" not in node:
+                        files = folders["counts"][node["path"]]
+                        node.update(label=names.get(node["path"], "Repository root"),
+                                    subtitle=f"{files:,} {'file' if files == 1 else 'files'}")
+                # A link's weight is the number of file imports it stands for. It sets the line's thickness.
+                graph["edges"] = [(left, right, folders["weights"].get((left, right), 1)) for left, right in graph["edges"]]
             st.caption("Arrows combine imports between folders. Select a folder to refocus.")
             st.button("Open file graph for this folder",
                       on_click=lambda: st.session_state.update({level_key: "Files"}))
@@ -474,16 +496,19 @@ with main:
         # place, and crowded graphs fall back to name-only cards.
         size = sum("more" not in node for node in graph["nodes"])
         cards = "compact" if size > 12 else "simple" if grouped or walkthrough or size > 8 else "rich"
+        if grouped and depth == 1 and max(sum(node["layer"] == side for node in graph["nodes"]) for side in (-1, 1)) > 6:
+            # More than six folders on a side fit one column only as name-only cards.
+            cards = "compact"
         if not grouped:
             describe_nodes(data, graph, focus, cards)
         graph_key = f'dependency_canvas:{repo_id}:{st.session_state["focus_revision"]}:{level}:{focus}'
         event = canvas(kind="graph", graph=graph, focus=focus, grouped=grouped, cards=cards,
-                       direct=not (grouped or walkthrough or depth > 1), walkthrough=walkthrough,
+                       direct=not (walkthrough or depth > 1), walkthrough=walkthrough,
                        key=graph_key, default=None)
         if isinstance(event, dict) and event.get("origin") == focus and event.get("id") != st.session_state.get("graph_event"):
             target = event.get("path")
             st.session_state["graph_event"] = event.get("id")
-            if not grouped and event.get("expand") in ("imports", "importers"):
+            if event.get("expand") in ("imports", "importers"):
                 st.session_state[opened_key] = {*st.session_state.get(opened_key, ()), event["expand"]}
                 st.rerun()
             if event.get("view") in views:
