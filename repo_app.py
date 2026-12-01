@@ -131,6 +131,9 @@ if load:
         with st.spinner("Indexing source and resolving local imports…", show_time=True):
             name, data = load_repository(value, remote=(mode == "Public GitHub URL"))
     except (ValueError, OSError) as exc:
+        # A failed load leaves nothing from the previous repository on screen.
+        for key in ("repository_data", "route", "focus", "preferred_view", "graph_event"):
+            st.session_state.pop(key, None)
         st.error(str(exc))
     else:
         for key in ("route", "focus", "preferred_view", "graph_event"):
