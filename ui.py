@@ -46,6 +46,21 @@ def route_panel(decision, matches, focus, shown=10):
     st.html(f'<aside class="cl-route" aria-label="Question route">{"".join(parts)}</aside>')
 
 
+def file_heading(path, note):
+    """Return the title bar shared by the Source and Symbols panels."""
+    name = path.rpartition("/")[2]
+    return f'<header class="cl-file-head"><code>{escape(name)}</code><span>{escape(note)}</span></header>'
+
+
+def source_panel(path, note, excerpt, first, marked=False):
+    """Show numbered source lines, optionally marking the first as the declaration jumped to."""
+    lines = "".join(
+        f'<div class="cl-line{" cl-mark" if marked and number == first else ""}"><span>{number}</span>'
+        f"<code>{escape(text) or ' '}</code></div>" for number, text in enumerate(excerpt.split("\n"), first))
+    st.html(f'<section class="cl-file">{file_heading(path, note)}<div class="cl-code" tabindex="0" role="region" '
+            f'aria-label="Source of {escape(path, quote=True)}">{lines}</div></section>')
+
+
 def decision_status(decision, default):
     if decision["source"] == "model":
         st.caption(f'{decision["model"]} · {decision["seconds"]:.2f} s')

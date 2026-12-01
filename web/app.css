@@ -77,6 +77,26 @@
   background: rgba(255,255,255,.08); font-size: .88rem; font-weight: 400; color: var(--cl-text);}
 .cl-route hr {height: 1px; margin: 0; border: 0; background: var(--cl-line-soft);}
 
+/* Source and Symbols panels */
+.cl-file, .st-key-symbols_panel {border-radius: 24px; overflow: hidden; border: 1px solid var(--cl-line);
+  background: var(--cl-glass); box-shadow: var(--cl-glass-shadow); backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);}
+.st-key-symbols_panel {gap: 0;}
+.cl-file-head {display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 12px 16px;
+  border-bottom: 1px solid var(--cl-line-soft);}
+.cl-file-head::before {content: ""; flex: none; width: 20px; height: 20px; background: no-repeat center / contain
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c7c7cc' stroke-width='1.6'%3E%3Cpath d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 3v5h5'/%3E%3C/svg%3E");}
+.cl-file-head code {padding: 0; background: none; color: var(--cl-text); font: 500 .88rem var(--cl-mono);}
+.cl-file-head span {font-size: .82rem; font-weight: 300; color: var(--cl-muted);}
+.cl-code {padding: 12px 0; overflow-x: auto; background: rgba(0,0,0,.25); color: var(--cl-soft);
+  font: 500 .8rem/1.7 var(--cl-mono); scrollbar-color: #3a3a3d transparent;}
+.cl-code:focus-visible {outline: 2px solid var(--cl-accent); outline-offset: -2px;}
+.cl-line {display: flex; width: max-content; min-width: 100%; min-height: 1.7em; padding: 0 16px;}
+.cl-line span {flex: 0 0 48px; color: #6e6e73; user-select: none;}
+.cl-line code {padding: 0; background: none; color: inherit; font: inherit; white-space: pre;}
+.cl-line.cl-mark {background: rgba(121,241,129,.14); box-shadow: inset 3px 0 var(--cl-accent);}
+.cl-line.cl-mark span {color: var(--cl-accent);}
+
 /* Glass surfaces */
 .cl-empty, [data-testid="stExpander"] > details {
   border: 1px solid var(--cl-line); border-radius: 20px; background: var(--cl-glass);

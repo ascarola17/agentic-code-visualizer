@@ -10,9 +10,9 @@ from uuid import uuid4
 import streamlit as st
 
 from repo_agent import explore
-from repo_index import JS, folder_for, folder_index, folder_neighborhood, neighborhood, search, source_window
+from repo_index import folder_for, folder_index, folder_neighborhood, neighborhood, search, source_window
 from repo_source import load_repository
-from ui import canvas, header, repository_summary, route_panel
+from ui import canvas, file_heading, header, repository_summary, route_panel, source_panel
 
 
 JS_NAMED_IMPORT = re.compile(r"""import\s*(?:type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']""")
@@ -230,6 +230,7 @@ with main:
                         key=f'view:{repo_id}:{st.session_state["route_revision"]}', horizontal=True)
     st.session_state["focus"] = selection
     item = all_paths[selection]
+    place = folder_for(selection) if "/" in selection else "Repository root"
 
     if view == "Dependencies":
         a, b, c = st.columns([2, 1, 2], vertical_alignment="bottom")
@@ -289,12 +290,16 @@ with main:
                 st.caption("No imports were recorded for this file.")
     elif view == "Symbols":
         if item["symbols"]:
-            st.dataframe(item["symbols"], hide_index=True, width="stretch", column_order=["line", "name", "kind"])
+            total = len(item["symbols"])
+            with st.container(key="symbols_panel"):
+                st.html(file_heading(selection, f'{item["language"]} · {place} · {total:,} '
+                                                f'{"declaration" if total == 1 else "declarations"}'))
+                st.dataframe(item["symbols"], hide_index=True, width="stretch", column_order=["line", "name", "kind"])
         else:
             st.info("No declarations were recorded for this file.")
     else:
         if item["lines"]:
-            browse, jump = st.columns([1, 3])
+            jump, browse, shown = st.columns([3, 1, 1.6], vertical_alignment="bottom")
             key = f"source_start:{repo_id}:{selection}"
             symbols = {f'{symbol["name"]} · line {symbol["line"]}': symbol["line"]
                        for symbol in item["symbols"]}
@@ -309,13 +314,11 @@ with main:
             first = browse.number_input("First source line", min_value=1, max_value=item["lines"],
                                         step=1, key=key)
             excerpt, last, clipped = source_window(item, first)
-            st.caption(f'Lines {first:,}–{last:,} of {item["lines"]:,}' +
-                       (" · character limit reached" if clipped else ""))
-            extension = PurePosixPath(selection).suffix.casefold()
-            lang = ("python" if extension in {".py", ".pyi"} else
-                    "typescript" if extension in {".ts", ".tsx", ".mts", ".cts"} else
-                    "javascript" if extension in JS else "text")
-            st.code(excerpt or " ", language=lang, wrap_lines=True)
+            shown.caption(f'Lines {first:,}–{last:,} of {item["lines"]:,}' +
+                          (" · character limit reached" if clipped else ""))
+            # The first line is marked when it starts a declaration, as after a jump.
+            source_panel(selection, f'{item["language"]} · {place}', excerpt, first,
+                         marked=first in symbols.values())
         else:
             st.info("This file is empty.")
 
