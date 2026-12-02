@@ -49,7 +49,7 @@ On a slow cold start, open `ollama ps` to check processor placement and `ollama 
 ## Test the app
 
 ```powershell
-& $python -m unittest test_core test_repo -v
+& $python -m unittest test_core test_repo test_repo_replay -v
 & $python -m pip install -r requirements-test.txt
 & $python -m playwright install chromium --only-shell
 & $python -m playwright install webkit
@@ -59,7 +59,7 @@ On a slow cold start, open `ollama ps` to check processor placement and `ollama 
 On macOS or Linux:
 
 ```bash
-.venv/bin/python -m unittest test_core test_repo -v
+.venv/bin/python -m unittest test_core test_repo test_repo_replay -v
 .venv/bin/python -m pip install -r requirements-test.txt
 .venv/bin/python -m playwright install chromium webkit
 .venv/bin/python -m unittest test_browser -v
@@ -94,7 +94,7 @@ foreach ($entry in $manifest.PSObject.Properties) {
 & $python evaluate.py --repos ../benchmark-repos --output qwen-reproduced.json
 ```
 
-To evaluate another installed Ollama tag, add `--model <tag>`. An unloaded model includes its first-load cost in wall time. The JSON output keeps each candidate route, view, rank, latency, and fallback reason.
+To evaluate another installed Ollama tag, add `--model <tag>`. For repeated trials, a per-call decision log, the written success criteria, and the controlled Ollama-down failure, see [EVALUATION.md](EVALUATION.md). An unloaded model includes its first-load cost in wall time. The JSON output keeps each candidate route, view, rank, latency, and fallback reason.
 
 ## Reproduce the TypeScript scale check
 
