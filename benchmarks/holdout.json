@@ -1,0 +1,90 @@
+{
+  "click": {
+    "url": "https://github.com/pallets/click",
+    "tag": "8.1.8",
+    "commit": "934813e4d421071a1b3db3973c02fe2721359a6e",
+    "cases": [
+      [
+        "Where does Click turn a filename into a string that is safe to display?",
+        "src/click/utils.py",
+        "symbols",
+        "def format_filename"
+      ],
+      [
+        "How are long outputs sent to an external pager program?",
+        "src/click/_termui_impl.py",
+        "source",
+        "def pager"
+      ]
+    ]
+  },
+  "express": {
+    "url": "https://github.com/expressjs/express",
+    "tag": "v5.1.0",
+    "commit": "cd7d4397c398a3f3ecadeaf9ef6ac1377bd414c4",
+    "cases": [
+      [
+        "Where does a response set a cookie header with signed values?",
+        "lib/response.js",
+        "source",
+        "res.cookie = function"
+      ],
+      [
+        "How does the request check which content types the client accepts?",
+        "lib/request.js",
+        "source",
+        "req.accepts = function"
+      ]
+    ]
+  },
+  "django": {
+    "url": "https://github.com/django/django",
+    "tag": "5.2",
+    "commit": "9e7cc2b628fe8fd3895986af9b7fc9525034c1b0",
+    "cases": [
+      [
+        "Which function converts a title into a URL slug?",
+        "django/utils/text.py",
+        "symbols",
+        "def slugify"
+      ],
+      [
+        "How is a raw password hashed before it is saved?",
+        "django/contrib/auth/hashers.py",
+        "source",
+        "def make_password"
+      ],
+      [
+        "Where are plain URLs in text turned into HTML links?",
+        "django/utils/html.py",
+        "source",
+        "def urlize"
+      ]
+    ]
+  },
+  "cpython": {
+    "url": "https://github.com/python/cpython",
+    "tag": "v3.12.0",
+    "commit": "0fb18b02c8ad56299d6a2910be0bab8ad601ef24",
+    "cases": [
+      [
+        "Where is common leading whitespace removed from every line of a text block?",
+        "Lib/textwrap.py",
+        "source",
+        "def dedent"
+      ],
+      [
+        "Which functions encode a mapping as a URL query string?",
+        "Lib/urllib/parse.py",
+        "symbols",
+        "def urlencode"
+      ],
+      [
+        "How does recursive wildcard path matching walk directories?",
+        "Lib/glob.py",
+        "source",
+        "def _iglob"
+      ]
+    ]
+  }
+}
