@@ -65,3 +65,19 @@ What the runs show, and what they do not:
 - **The loop barely chooses a view.** It returned `source` in 19 of 20 cases and `dependencies` once. A constant `source` answer would score 8 of 20 on preferred view, against the loop's 9 of 20 and the weighted rules' 15 of 20.
 - **Qwen is not better than the rules on execution.** It scored 4 of 6 against 5 of 6 for the rules.
 - **The criteria were written after the December 1 run.** They are not pre-registered, and this run does not change that.
+
+## Robustness check: sampling temperature
+
+The app always runs at temperature 0. To see how much the 14 of 20 depends on that, the runner was rerun at temperature 0.7 and 1.0 with a different seed per trial (42, 43, 44), one run after another on the same machine so latency stays comparable. Folders: `benchmarks/trials/20261202T225637Z-temp-0.7/` and `benchmarks/trials/20261202T231559Z-temp-1.0/`. A run at 0.3 was planned and not made. These are robustness checks, not the behavior of the app.
+
+| Temperature | First file per trial | Mean | Top 3 range | Preferred view range | Fallbacks | Median seconds | Trials meeting every criterion |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 (app default) | 14, 14, 14 | 14.0 | 14 | 9 | 0 | 0.95 to 1.13 | 3 of 3 |
+| 0.7 | 13, 15, 16 | 14.7 | 13 to 17 | 8 to 15 | 2 (one trial) | 0.73 to 0.95 | 2 of 3 |
+| 1.0 | 13, 14, 12 | 13.0 | 12 to 15 | 6 to 9 | 1 (one trial) | 0.75 to 1.09 | 2 of 3 |
+
+- **Sampling adds spread and no reliable gain.** The 0.7 mean is 0.7 above temperature 0, which is smaller than the 3-file range across its own trials. The 1.0 mean is 1.0 below. One 0.7 trial reached 16 of 20, above the single call's 15, and another scored 13.
+- **Two criteria failed under sampling.** One 0.7 trial had 2 fallbacks (both "invalid navigation action"), leaving 18 of 20 valid routes against the threshold of 19. One 1.0 trial beat weighted lexical by only 1 file against the threshold of 2.
+- **Cases split into stable and unstable.** Across the four runs at 0 and 0.7, 11 cases were always right, 2 always wrong, and 7 changed with sampling. Only 12 of 20 cases kept the same first file in every 0.7 trial, and 10 of 20 at 1.0.
+- **Latency did not change meaningfully.** The medians stay near 1 s at every setting.
+- **Temperature 0 is the setting with the most stable results here.** That does not show it is optimal, only that these runs found nothing better.
