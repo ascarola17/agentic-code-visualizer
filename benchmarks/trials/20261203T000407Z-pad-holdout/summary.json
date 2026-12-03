@@ -1,0 +1,106 @@
+{
+  "label": "pad-holdout",
+  "cases_file": "benchmarks\\holdout.json",
+  "env_flags": {
+    "CODELENS_PAD_ROUTE": "1"
+  },
+  "started_utc": "20261203T000407Z",
+  "model": "qwen3.5:4b",
+  "trials": 1,
+  "python": "3.12.16",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "ollama": {
+    "url": "http://127.0.0.1:11434",
+    "version": "0.40.19",
+    "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+    "quantization": "Q4_K_M"
+  },
+  "criteria": {
+    "valid_routes_min": 19,
+    "top1_margin_min": 2,
+    "median_seconds_max": 5.0,
+    "model_calls_max": 3
+  },
+  "overrides": {
+    "temperature": null,
+    "seed": null,
+    "seed_per_trial": false
+  },
+  "app_defaults": {
+    "temperature": 0,
+    "seed": 42
+  },
+  "per_trial": [
+    {
+      "trial": 0,
+      "options": {},
+      "navigation": {
+        "alphabetical": {
+          "top1": 0,
+          "top3": 0,
+          "mrr3": 0,
+          "median_seconds": 0.0,
+          "view_matches": 0,
+          "fallbacks": 0
+        },
+        "legacy_lexical": {
+          "top1": 2,
+          "top3": 3,
+          "mrr3": 0.25,
+          "median_seconds": 0.0146,
+          "view_matches": 0,
+          "fallbacks": 0
+        },
+        "weighted_lexical": {
+          "top1": 1,
+          "top3": 5,
+          "mrr3": 0.25,
+          "median_seconds": 0.0006,
+          "view_matches": 7,
+          "fallbacks": 0
+        },
+        "qwen_with_fallback": {
+          "top1": 3,
+          "top3": 4,
+          "mrr3": 0.333,
+          "median_seconds": 1.1595,
+          "view_matches": 8,
+          "fallbacks": 0
+        }
+      },
+      "execution": {
+        "fixed": 2,
+        "rules": 5,
+        "qwen_with_fallback": 4
+      },
+      "max_model_calls": 3,
+      "criteria_met": {
+        "valid_routes": true,
+        "top1_margin": true,
+        "median_seconds": true,
+        "model_calls": true
+      }
+    }
+  ],
+  "aggregate": {
+    "loop_top1": {
+      "min": 3,
+      "max": 3,
+      "mean": 3
+    },
+    "loop_top3": {
+      "min": 4,
+      "max": 4
+    },
+    "loop_view_matches": {
+      "min": 8,
+      "max": 8
+    },
+    "loop_fallbacks_total": 0,
+    "loop_median_seconds": [
+      1.1595
+    ],
+    "cases_with_identical_first_file_across_trials": 10,
+    "all_criteria_met_every_trial": true
+  }
+}

@@ -105,3 +105,33 @@ Held-out labels were written from the pinned source before any variant was run.
 | (e) instruction wording | not implemented | | | | | |
 
 Arm (a) replaces only the model's view with `default_view(question)` after the route is validated. `default_view` reads only the question and the scorer checks views independently of the file, so its view score equals the rule baseline and its files, calls, fallbacks and latency equal the loop's. A `trials.py` run is still required before it counts as accepted.
+
+
+### Loop diagnosis results (December 2, 2026)
+
+One trial per row, temperature 0, all runs with 0 fallbacks and at most 3 model calls. Tuned = the 20 original cases. Held-out = 10 new cases written after the tuning (benchmarks/holdout.json). Every flag is off by default. Predictions were written before the runs.
+
+| Arm (flag) | Set | First file | Top 3 | Views | Median s | Run folder | Accepted |
+|---|---|---|---|---|---|---|---|
+| App defaults | tuned | 14/20 | 14/20 | 9/20 | about 1.1 | 20261202T223844Z-app-defaults | baseline |
+| App defaults | held-out | 3/10 | 3/10 | 8/10 | 1.15 | 20261203T000024Z-base-holdout | baseline |
+| Weighted ranker, no model | tuned | 11/20 | 12/20 | 15/20 | 0.0005 | same runs | reference |
+| Weighted ranker, no model | held-out | 1/10 | 5/10 | 7/10 | 0.0006 | same runs | reference |
+| (a) rule view (`CODELENS_RULE_VIEW`) | tuned | 14 | 14 | 15 | 1.07 | 20261203T000101Z-ruleview-tuned | no |
+| (a) rule view | held-out | 3 | 3 | 7 | 1.20 | 20261203T000143Z-ruleview-holdout | no, views 1 lower on held-out |
+| (c) pad route (`CODELENS_PAD_ROUTE`) | tuned | 14 | 15 | 9 | 1.11 | 20261203T000325Z-pad-tuned | no, +1 top 3 only |
+| (c) pad route | held-out | 3 | 4 | 8 | 1.16 | 20261203T000407Z-pad-holdout | no, +1 top 3 only |
+| (d) inspect match (`CODELENS_INSPECT_MATCH`) | tuned | 14 | 14 | 9 | 0.83 | 20261203T000442Z-inspect-tuned | no |
+| (d) inspect match | held-out | 4 | 4 | 8 | 1.12 | 20261203T000522Z-inspect-holdout | no, +1 question on 10 |
+| (c)+(d) combined | tuned | 14 | 15 | 9 | 0.81 | 20261203T000631Z-combo-tuned | no |
+| (c)+(d) combined | held-out | 4 | 4 | 8 | 1.14 | 20261203T000712Z-combo-holdout | no |
+
+Not run: (b) retry on invalid action, (e) per-action schema (neither can change the default numbers, which had 0 fallbacks). (f) `CODELENS_VIEW_WORDS` was computed offline and changes the view for 0 of the 30 questions. (g) `CODELENS_RULE_EXEC` returns the rule's view, which scored 5/6 in all 9 recorded trials against 4/6 for Qwen; it is the rule replacing the model, not a model improvement.
+
+What this shows:
+- The loop beats the weighted ranker on first file on both sets (14 vs 11 tuned, 3 vs 1 held-out). It is worse on top 3 on held-out (3 vs 5) because it returns one file.
+- On the 10 new questions the loop finds the right first file in 3 of 10, against 14 of 20 on the questions it was tuned on. The tuned number overstates how well it generalizes.
+- Every flagged change moved at most one question per set, and the effects did not add up in the combined run. None is accepted.
+- Rule view gives +6 views on the tuned set (9 to 15) and 1 fewer on the held-out set (8 to 7). Qwen's view choice is close to constant "source", which scores well when most labels are "source".
+- The measured limit is the ranker: it puts the right file in the shortlist for 18 of 20 tuned cases but only 5 of 10 held-out cases. A file the ranker does not shortlist cannot be chosen by the model.
+- Sample sizes are small (20 and 10 questions, one trial each at temperature 0), so one question is 5 to 10 points.
