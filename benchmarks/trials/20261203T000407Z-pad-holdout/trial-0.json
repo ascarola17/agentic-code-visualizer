@@ -1,0 +1,4565 @@
+{
+  "python": "3.12.16",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "model": "qwen3.5:4b",
+  "repositories": {
+    "click": {
+      "commit": "934813e4d421071a1b3db3973c02fe2721359a6e",
+      "source_files": 70,
+      "edges": 114,
+      "scanned_bytes": 583215,
+      "index_seconds": 0.2237,
+      "truncated": false,
+      "notes": {}
+    },
+    "express": {
+      "commit": "cd7d4397c398a3f3ecadeaf9ef6ac1377bd414c4",
+      "source_files": 142,
+      "edges": 56,
+      "scanned_bytes": 559459,
+      "index_seconds": 0.1818,
+      "truncated": false,
+      "notes": {}
+    },
+    "django": {
+      "commit": "9e7cc2b628fe8fd3895986af9b7fc9525034c1b0",
+      "source_files": 2864,
+      "edges": 9584,
+      "scanned_bytes": 18591425,
+      "index_seconds": 7.7547,
+      "truncated": false,
+      "notes": {
+        "parse failure": 1
+      }
+    },
+    "cpython": {
+      "commit": "0fb18b02c8ad56299d6a2910be0bab8ad601ef24",
+      "source_files": 2804,
+      "edges": 10116,
+      "scanned_bytes": 55754949,
+      "index_seconds": 11.8633,
+      "truncated": false,
+      "notes": {
+        "oversize file": 4,
+        "parse failure": 6
+      }
+    }
+  },
+  "navigation": [
+    {
+      "repository": "click",
+      "question": "Where does Click turn a filename into a string that is safe to display?",
+      "expected": "src/click/utils.py",
+      "expected_view": "symbols",
+      "anchor": "def format_filename",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "docs/conf.py",
+            "examples/aliases/aliases.py",
+            "examples/aliases/setup.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": false
+        },
+        "legacy_lexical": {
+          "paths": [
+            "examples/imagepipe/imagepipe.py",
+            "src/click/_compat.py",
+            "src/click/_winconsole.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0004,
+          "rank": null,
+          "view_correct": false
+        },
+        "weighted_lexical": {
+          "paths": [
+            "examples/imagepipe/imagepipe.py",
+            "src/click/_compat.py",
+            "src/click/utils.py"
+          ],
+          "view": "symbols",
+          "source": "lexical",
+          "shortlist": [
+            "examples/imagepipe/imagepipe.py",
+            "src/click/_compat.py",
+            "src/click/utils.py",
+            "src/click/types.py",
+            "src/click/parser.py",
+            "tests/test_utils.py",
+            "tests/test_arguments.py",
+            "tests/test_basic.py",
+            "tests/test_options.py",
+            "tests/test_parser.py"
+          ],
+          "model_inputs": [],
+          "model_attempted": false,
+          "events": [],
+          "seconds": 0.0003,
+          "rank": 3,
+          "view_correct": true
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "examples/imagepipe/imagepipe.py",
+            "src/click/_compat.py",
+            "src/click/utils.py"
+          ],
+          "view": "source",
+          "source": "model",
+          "shortlist": [
+            "examples/imagepipe/imagepipe.py",
+            "src/click/_compat.py",
+            "src/click/utils.py",
+            "src/click/types.py",
+            "src/click/parser.py",
+            "tests/test_utils.py",
+            "tests/test_arguments.py",
+            "tests/test_basic.py",
+            "tests/test_options.py",
+            "tests/test_parser.py"
+          ],
+          "model_inputs": [
+            {
+              "id": 0,
+              "path": "examples/imagepipe/imagepipe.py",
+              "symbols": [
+                "cli",
+                "process_commands",
+                "processor",
+                "new_func",
+                "processor",
+                "generator",
+                "new_func",
+                "copy_filename",
+                "open_cmd",
+                "save_cmd",
+                "display_cmd",
+                "resize_cmd",
+                "crop_cmd",
+                "convert_rotation",
+                "convert_flip",
+                "transpose_cmd"
+              ],
+              "imports": [
+                "functools",
+                "PIL",
+                "click"
+              ]
+            },
+            {
+              "id": 1,
+              "path": "src/click/_compat.py",
+              "symbols": [
+                "_make_text_stream",
+                "is_ascii_encoding",
+                "get_best_encoding",
+                "_NonClosingTextIOWrapper",
+                "__init__",
+                "__del__",
+                "isatty",
+                "_FixupStream",
+                "__init__",
+                "__getattr__",
+                "read1",
+                "readable",
+                "writable",
+                "seekable",
+                "_is_binary_reader",
+                "_is_binary_writer"
+              ],
+              "imports": [
+                "codecs",
+                "io",
+                "os",
+                "re",
+                "sys",
+                "typing"
+              ]
+            },
+            {
+              "id": 2,
+              "path": "src/click/utils.py",
+              "symbols": [
+                "_posixify",
+                "safecall",
+                "wrapper",
+                "make_str",
+                "make_default_short_help",
+                "LazyFile",
+                "__init__",
+                "__getattr__",
+                "__repr__",
+                "open",
+                "close",
+                "close_intelligently",
+                "__enter__",
+                "__exit__",
+                "__iter__",
+                "KeepOpenFile"
+              ],
+              "imports": [
+                "os",
+                "re",
+                "sys",
+                "typing",
+                "functools",
+                "types"
+              ]
+            },
+            {
+              "id": 3,
+              "path": "src/click/types.py",
+              "symbols": [
+                "ParamType",
+                "to_info_dict",
+                "__call__",
+                "get_metavar",
+                "get_missing_message",
+                "convert",
+                "split_envvar_value",
+                "fail",
+                "shell_complete",
+                "CompositeParamType",
+                "arity",
+                "FuncParamType",
+                "__init__",
+                "to_info_dict",
+                "convert",
+                "UnprocessedParamType"
+              ],
+              "imports": [
+                "os",
+                "stat",
+                "sys",
+                "typing",
+                "datetime",
+                "gettext"
+              ]
+            },
+            {
+              "id": 4,
+              "path": "src/click/parser.py",
+              "symbols": [
+                "_unpack_args",
+                "_fetch",
+                "split_opt",
+                "normalize_opt",
+                "split_arg_string",
+                "Option",
+                "__init__",
+                "takes_value",
+                "process",
+                "Argument",
+                "__init__",
+                "process",
+                "ParsingState",
+                "__init__",
+                "OptionParser",
+                "__init__"
+              ],
+              "imports": [
+                "typing",
+                "collections",
+                "gettext",
+                ".exceptions",
+                "typing_extensions",
+                ".core"
+              ]
+            },
+            {
+              "id": 5,
+              "path": "tests/test_utils.py",
+              "symbols": [
+                "test_echo",
+                "cli",
+                "test_echo_custom_file",
+                "test_echo_no_streams",
+                "test_styling",
+                "test_unstyle_other_ansi",
+                "test_filename_formatting",
+                "test_prompts",
+                "test",
+                "test_no",
+                "test_confirm_repeat",
+                "test_prompts_abort",
+                "f",
+                "_test_gen_func",
+                "test_echo_via_pager",
+                "test_echo_color_flag"
+              ],
+              "imports": [
+                "os",
+                "pathlib",
+                "stat",
+                "sys",
+                "io",
+                "pytest"
+              ]
+            },
+            {
+              "id": 6,
+              "path": "tests/test_arguments.py",
+              "symbols": [
+                "test_nargs_star",
+                "copy",
+                "test_argument_unbounded_nargs_cant_have_default",
+                "copy",
+                "test_nargs_tup",
+                "copy",
+                "test_nargs_tup_composite",
+                "copy",
+                "test_nargs_err",
+                "copy",
+                "test_bytes_args",
+                "from_bytes",
+                "test_file_args",
+                "inout",
+                "test_path_allow_dash",
+                "foo"
+              ],
+              "imports": [
+                "sys",
+                "unittest",
+                "pytest",
+                "click"
+              ]
+            },
+            {
+              "id": 7,
+              "path": "tests/test_basic.py",
+              "symbols": [
+                "test_basic_functionality",
+                "cli",
+                "test_repr",
+                "command",
+                "group",
+                "subcommand",
+                "test_return_values",
+                "cli",
+                "test_basic_group",
+                "cli",
+                "subcommand",
+                "test_group_commands_dict",
+                "sub",
+                "test_group_from_list",
+                "sub",
+                "test_string_option"
+              ],
+              "imports": [
+                "os",
+                "itertools",
+                "pytest",
+                "click"
+              ]
+            },
+            {
+              "id": 8,
+              "path": "tests/test_options.py",
+              "symbols": [
+                "test_prefixes",
+                "cli",
+                "test_invalid_option",
+                "test_invalid_nargs",
+                "cli",
+                "test_nargs_tup_composite_mult",
+                "copy",
+                "test_counting",
+                "cli",
+                "test_unknown_options",
+                "cli",
+                "test_suggest_possible_options",
+                "test_multiple_required",
+                "cli",
+                "test_init_good_default_list",
+                "test_init_bad_default_list"
+              ],
+              "imports": [
+                "os",
+                "re",
+                "pytest",
+                "click"
+              ]
+            },
+            {
+              "id": 9,
+              "path": "tests/test_parser.py",
+              "symbols": [
+                "test_split_arg_string",
+                "test_parser_default_prefixes",
+                "test_parser_collects_prefixes"
+              ],
+              "imports": [
+                "pytest",
+                "click",
+                "click.parser"
+              ]
+            }
+          ],
+          "model_attempted": true,
+          "events": [
+            {
+              "kind": "inspect",
+              "step": 1,
+              "path": "src/click/utils.py",
+              "first": 27,
+              "last": 38
+            },
+            {
+              "kind": "inspect",
+              "step": 2,
+              "path": "src/click/types.py",
+              "first": 22,
+              "last": 33
+            }
+          ],
+          "padded_from_ranker": 2,
+          "model": "qwen3.5:4b",
+          "seconds": 1.1225,
+          "load_seconds": 0.021,
+          "generated_tokens": 66,
+          "rank": 3,
+          "view_correct": false
+        }
+      },
+      "in_shortlist": true
+    },
+    {
+      "repository": "click",
+      "question": "How are long outputs sent to an external pager program?",
+      "expected": "src/click/_termui_impl.py",
+      "expected_view": "source",
+      "anchor": "def pager",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "docs/conf.py",
+            "examples/aliases/aliases.py",
+            "examples/aliases/setup.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": false
+        },
+        "legacy_lexical": {
+          "paths": [
+            "tests/test_utils.py",
+            "src/click/_termui_impl.py",
+            "tests/test_command_decorators.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0005,
+          "rank": 2,
+          "view_correct": false
+        },
+        "weighted_lexical": {
+          "paths": [
+            "tests/test_utils.py",
+            "src/click/utils.py",
+            "src/click/_termui_impl.py"
+          ],
+          "view": "source",
+          "source": "lexical",
+          "shortlist": [
+            "tests/test_utils.py",
+            "src/click/utils.py",
+            "src/click/_termui_impl.py",
+            "src/click/_textwrap.py",
+            "src/click/parser.py",
+            "src/click/termui.py",
+            "examples/termui/termui.py",
+            "tests/test_commands.py",
+            "tests/test_formatting.py"
+          ],
+          "model_inputs": [],
+          "model_attempted": false,
+          "events": [],
+          "seconds": 0.0001,
+          "rank": 3,
+          "view_correct": true
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "src/click/termui.py",
+            "tests/test_utils.py",
+            "src/click/utils.py"
+          ],
+          "view": "source",
+          "source": "model",
+          "shortlist": [
+            "tests/test_utils.py",
+            "src/click/utils.py",
+            "src/click/_termui_impl.py",
+            "src/click/_textwrap.py",
+            "src/click/parser.py",
+            "src/click/termui.py",
+            "examples/termui/termui.py",
+            "tests/test_commands.py",
+            "tests/test_formatting.py"
+          ],
+          "model_inputs": [
+            {
+              "id": 0,
+              "path": "tests/test_utils.py",
+              "symbols": [
+                "test_echo",
+                "cli",
+                "test_echo_custom_file",
+                "test_echo_no_streams",
+                "test_styling",
+                "test_unstyle_other_ansi",
+                "test_filename_formatting",
+                "test_prompts",
+                "test",
+                "test_no",
+                "test_confirm_repeat",
+                "test_prompts_abort",
+                "f",
+                "_test_gen_func",
+                "test_echo_via_pager",
+                "test_echo_color_flag"
+              ],
+              "imports": [
+                "os",
+                "pathlib",
+                "stat",
+                "sys",
+                "io",
+                "pytest"
+              ]
+            },
+            {
+              "id": 1,
+              "path": "src/click/utils.py",
+              "symbols": [
+                "_posixify",
+                "safecall",
+                "wrapper",
+                "make_str",
+                "make_default_short_help",
+                "LazyFile",
+                "__init__",
+                "__getattr__",
+                "__repr__",
+                "open",
+                "close",
+                "close_intelligently",
+                "__enter__",
+                "__exit__",
+                "__iter__",
+                "KeepOpenFile"
+              ],
+              "imports": [
+                "os",
+                "re",
+                "sys",
+                "typing",
+                "functools",
+                "types"
+              ]
+            },
+            {
+              "id": 2,
+              "path": "src/click/_termui_impl.py",
+              "symbols": [
+                "ProgressBar",
+                "__init__",
+                "__enter__",
+                "__exit__",
+                "__iter__",
+                "__next__",
+                "render_finish",
+                "pct",
+                "time_per_iteration",
+                "eta",
+                "format_eta",
+                "format_pos",
+                "format_pct",
+                "format_bar",
+                "format_progress_line",
+                "render_progress"
+              ],
+              "imports": [
+                "contextlib",
+                "math",
+                "os",
+                "sys",
+                "time",
+                "typing"
+              ]
+            },
+            {
+              "id": 3,
+              "path": "src/click/_textwrap.py",
+              "symbols": [
+                "TextWrapper",
+                "_handle_long_word",
+                "extra_indent",
+                "indent_only"
+              ],
+              "imports": [
+                "textwrap",
+                "typing",
+                "contextlib"
+              ]
+            },
+            {
+              "id": 4,
+              "path": "src/click/parser.py",
+              "symbols": [
+                "_unpack_args",
+                "_fetch",
+                "split_opt",
+                "normalize_opt",
+                "split_arg_string",
+                "Option",
+                "__init__",
+                "takes_value",
+                "process",
+                "Argument",
+                "__init__",
+                "process",
+                "ParsingState",
+                "__init__",
+                "OptionParser",
+                "__init__"
+              ],
+              "imports": [
+                "typing",
+                "collections",
+                "gettext",
+                ".exceptions",
+                "typing_extensions",
+                ".core"
+              ]
+            },
+            {
+              "id": 5,
+              "path": "src/click/termui.py",
+              "symbols": [
+                "hidden_prompt_func",
+                "_build_prompt",
+                "_format_default",
+                "prompt",
+                "prompt_func",
+                "confirm",
+                "echo_via_pager",
+                "progressbar",
+                "clear",
+                "_interpret_color",
+                "style",
+                "unstyle",
+                "secho",
+                "edit",
+                "launch",
+                "getchar"
+              ],
+              "imports": [
+                "inspect",
+                "io",
+                "itertools",
+                "sys",
+                "typing",
+                "gettext"
+              ]
+            },
+            {
+              "id": 6,
+              "path": "examples/termui/termui.py",
+              "symbols": [
+                "cli",
+                "colordemo",
+                "pager",
+                "progress",
+                "process_slowly",
+                "filter",
+                "show_item",
+                "open",
+                "locate",
+                "edit",
+                "clear",
+                "pause",
+                "menu"
+              ],
+              "imports": [
+                "math",
+                "random",
+                "time",
+                "click"
+              ]
+            },
+            {
+              "id": 7,
+              "path": "tests/test_commands.py",
+              "symbols": [
+                "test_other_command_invoke",
+                "cli",
+                "other_cmd",
+                "test_other_command_forward",
+                "test",
+                "dist",
+                "test_forwarded_params_consistency",
+                "first",
+                "second",
+                "test_auto_shorthelp",
+                "cli",
+                "short",
+                "special_chars",
+                "long",
+                "test_no_args_is_help",
+                "cli"
+              ],
+              "imports": [
+                "re",
+                "pytest",
+                "click",
+                "optparse"
+              ]
+            },
+            {
+              "id": 8,
+              "path": "tests/test_formatting.py",
+              "symbols": [
+                "test_basic_functionality",
+                "cli",
+                "test_wrapping_long_options_strings",
+                "cli",
+                "a_very_long",
+                "command",
+                "test_wrapping_long_command_name",
+                "cli",
+                "a_very_very_very_long",
+                "command",
+                "test_formatting_empty_help_lines",
+                "cli",
+                "test_formatting_usage_error",
+                "cmd",
+                "test_formatting_usage_error_metavar_missing_arg",
+                "cmd"
+              ],
+              "imports": [
+                "click"
+              ]
+            }
+          ],
+          "model_attempted": true,
+          "events": [
+            {
+              "kind": "inspect",
+              "step": 1,
+              "path": "src/click/termui.py",
+              "first": 48,
+              "last": 59
+            },
+            {
+              "kind": "inspect",
+              "step": 2,
+              "path": "examples/termui/termui.py",
+              "first": 7,
+              "last": 18
+            }
+          ],
+          "padded_from_ranker": 2,
+          "model": "qwen3.5:4b",
+          "seconds": 1.1578,
+          "load_seconds": 0.022,
+          "generated_tokens": 66,
+          "rank": null,
+          "view_correct": true
+        }
+      },
+      "in_shortlist": true
+    },
+    {
+      "repository": "express",
+      "question": "Where does a response set a cookie header with signed values?",
+      "expected": "lib/response.js",
+      "expected_view": "source",
+      "anchor": "res.cookie = function",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "benchmarks/middleware.js",
+            "examples/auth/index.js",
+            "examples/content-negotiation/db.js"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": false
+        },
+        "legacy_lexical": {
+          "paths": [
+            "lib/response.js",
+            "lib/request.js",
+            "test/req.signedCookies.js"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0004,
+          "rank": 1,
+          "view_correct": false
+        },
+        "weighted_lexical": {
+          "paths": [
+            "lib/response.js",
+            "test/req.signedCookies.js",
+            "test/res.append.js"
+          ],
+          "view": "symbols",
+          "source": "lexical",
+          "shortlist": [
+            "lib/response.js",
+            "test/req.signedCookies.js",
+            "test/res.append.js",
+            "lib/application.js",
+            "lib/request.js",
+            "lib/utils.js",
+            "examples/cookie-sessions/index.js",
+            "test/app.response.js",
+            "test/res.set.js",
+            "test/acceptance/cookie-sessions.js"
+          ],
+          "model_inputs": [],
+          "model_attempted": false,
+          "events": [],
+          "seconds": 0.0001,
+          "rank": 1,
+          "view_correct": false
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "lib/response.js",
+            "test/req.signedCookies.js",
+            "test/res.append.js"
+          ],
+          "view": "source",
+          "source": "model",
+          "shortlist": [
+            "lib/response.js",
+            "test/req.signedCookies.js",
+            "test/res.append.js",
+            "lib/application.js",
+            "lib/request.js",
+            "lib/utils.js",
+            "examples/cookie-sessions/index.js",
+            "test/app.response.js",
+            "test/res.set.js",
+            "test/acceptance/cookie-sessions.js"
+          ],
+          "model_inputs": [
+            {
+              "id": 0,
+              "path": "lib/response.js",
+              "symbols": [
+                "contentDisposition",
+                "createError",
+                "encodeUrl",
+                "escapeHtml",
+                "http",
+                "onFinished",
+                "mime",
+                "path",
+                "pathIsAbsolute",
+                "statuses",
+                "sign",
+                "normalizeType",
+                "normalizeTypes",
+                "setCharset",
+                "cookie",
+                "send"
+              ],
+              "imports": [
+                "content-disposition",
+                "http-errors",
+                "encodeurl",
+                "escape-html",
+                "node:http",
+                "on-finished"
+              ]
+            },
+            {
+              "id": 1,
+              "path": "test/req.signedCookies.js",
+              "symbols": [
+                "express",
+                "app",
+                "cookie"
+              ],
+              "imports": [
+                "../",
+                "supertest",
+                "cookie-parser"
+              ]
+            },
+            {
+              "id": 2,
+              "path": "test/res.append.js",
+              "symbols": [
+                "assert",
+                "express",
+                "request",
+                "app",
+                "app",
+                "app",
+                "app",
+                "app",
+                "shouldHaveHeaderValues",
+                "headers",
+                "i"
+              ],
+              "imports": [
+                "node:assert",
+                "..",
+                "supertest"
+              ]
+            },
+            {
+              "id": 3,
+              "path": "lib/application.js",
+              "symbols": [
+                "finalhandler",
+                "debug",
+                "View",
+                "http",
+                "methods",
+                "compileETag",
+                "compileQueryParser",
+                "compileTrust",
+                "resolve",
+                "once",
+                "Router",
+                "slice",
+                "flatten",
+                "app",
+                "trustProxyDefaultSymbol",
+                "init"
+              ],
+              "imports": [
+                "finalhandler",
+                "debug",
+                "./view",
+                "node:http",
+                "./utils",
+                "node:path"
+              ]
+            },
+            {
+              "id": 4,
+              "path": "lib/request.js",
+              "symbols": [
+                "accepts",
+                "isIP",
+                "typeis",
+                "http",
+                "fresh",
+                "parseRange",
+                "parse",
+                "proxyaddr",
+                "req",
+                "header",
+                "lc",
+                "accept",
+                "accept",
+                "accept",
+                "accept",
+                "range"
+              ],
+              "imports": [
+                "accepts",
+                "node:net",
+                "type-is",
+                "node:http",
+                "fresh",
+                "range-parser"
+              ]
+            },
+            {
+              "id": 5,
+              "path": "lib/utils.js",
+              "symbols": [
+                "contentType",
+                "etag",
+                "mime",
+                "proxyaddr",
+                "qs",
+                "querystring",
+                "acceptParams",
+                "length",
+                "colonIndex",
+                "index",
+                "ret",
+                "splitIndex",
+                "colonIndex",
+                "endIndex",
+                "key",
+                "value"
+              ],
+              "imports": [
+                "node:http",
+                "content-type",
+                "etag",
+                "mime-types",
+                "proxy-addr",
+                "qs"
+              ]
+            },
+            {
+              "id": 6,
+              "path": "examples/cookie-sessions/index.js",
+              "symbols": [
+                "cookieSession",
+                "express",
+                "app"
+              ],
+              "imports": [
+                "cookie-session",
+                "../../"
+              ]
+            },
+            {
+              "id": 7,
+              "path": "test/app.response.js",
+              "symbols": [
+                "after",
+                "express",
+                "app",
+                "app1",
+                "app2",
+                "cb",
+                "app1",
+                "app2",
+                "cb",
+                "app1",
+                "app2",
+                "cb",
+                "app1",
+                "app2",
+                "cb"
+              ],
+              "imports": [
+                "after",
+                "../",
+                "supertest"
+              ]
+            },
+            {
+              "id": 8,
+              "path": "test/res.set.js",
+              "symbols": [
+                "express",
+                "request",
+                "app",
+                "app",
+                "app",
+                "app",
+                "app",
+                "app",
+                "app",
+                "app"
+              ],
+              "imports": [
+                "..",
+                "supertest"
+              ]
+            },
+            {
+              "id": 9,
+              "path": "test/acceptance/cookie-sessions.js",
+              "symbols": [
+                "app",
+                "request",
+                "getCookies"
+              ],
+              "imports": [
+                "../../examples/cookie-sessions",
+                "supertest"
+              ]
+            }
+          ],
+          "model_attempted": true,
+          "events": [
+            {
+              "kind": "inspect",
+              "step": 1,
+              "path": "lib/response.js",
+              "first": 13,
+              "last": 24
+            },
+            {
+              "kind": "inspect",
+              "step": 2,
+              "path": "test/req.signedCookies.js",
+              "first": 1,
+              "last": 12
+            }
+          ],
+          "padded_from_ranker": 2,
+          "model": "qwen3.5:4b",
+          "seconds": 1.1094,
+          "load_seconds": 0.021,
+          "generated_tokens": 66,
+          "rank": 1,
+          "view_correct": true
+        }
+      },
+      "in_shortlist": true
+    },
+    {
+      "repository": "express",
+      "question": "How does the request check which content types the client accepts?",
+      "expected": "lib/request.js",
+      "expected_view": "source",
+      "anchor": "req.accepts = function",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "benchmarks/middleware.js",
+            "examples/auth/index.js",
+            "examples/content-negotiation/db.js"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": false
+        },
+        "legacy_lexical": {
+          "paths": [
+            "lib/request.js",
+            "lib/response.js",
+            "test/acceptance/content-negotiation.js"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0005,
+          "rank": 1,
+          "view_correct": false
+        },
+        "weighted_lexical": {
+          "paths": [
+            "lib/response.js",
+            "lib/request.js",
+            "lib/utils.js"
+          ],
+          "view": "source",
+          "source": "lexical",
+          "shortlist": [
+            "lib/response.js",
+            "lib/request.js",
+            "lib/utils.js",
+            "test/acceptance/content-negotiation.js",
+            "examples/search/public/client.js",
+            "test/req.accepts.js",
+            "test/req.acceptsCharsets.js",
+            "test/req.acceptsEncodings.js",
+            "test/req.acceptsLanguages.js",
+            "test/req.ip.js"
+          ],
+          "model_inputs": [],
+          "model_attempted": false,
+          "events": [],
+          "seconds": 0.0002,
+          "rank": 2,
+          "view_correct": true
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "lib/request.js",
+            "lib/response.js",
+            "lib/utils.js"
+          ],
+          "view": "source",
+          "source": "model",
+          "shortlist": [
+            "lib/response.js",
+            "lib/request.js",
+            "lib/utils.js",
+            "test/acceptance/content-negotiation.js",
+            "examples/search/public/client.js",
+            "test/req.accepts.js",
+            "test/req.acceptsCharsets.js",
+            "test/req.acceptsEncodings.js",
+            "test/req.acceptsLanguages.js",
+            "test/req.ip.js"
+          ],
+          "model_inputs": [
+            {
+              "id": 0,
+              "path": "lib/response.js",
+              "symbols": [
+                "contentDisposition",
+                "createError",
+                "encodeUrl",
+                "escapeHtml",
+                "http",
+                "onFinished",
+                "mime",
+                "path",
+                "pathIsAbsolute",
+                "statuses",
+                "sign",
+                "normalizeType",
+                "normalizeTypes",
+                "setCharset",
+                "cookie",
+                "send"
+              ],
+              "imports": [
+                "content-disposition",
+                "http-errors",
+                "encodeurl",
+                "escape-html",
+                "node:http",
+                "on-finished"
+              ]
+            },
+            {
+              "id": 1,
+              "path": "lib/request.js",
+              "symbols": [
+                "accepts",
+                "isIP",
+                "typeis",
+                "http",
+                "fresh",
+                "parseRange",
+                "parse",
+                "proxyaddr",
+                "req",
+                "header",
+                "lc",
+                "accept",
+                "accept",
+                "accept",
+                "accept",
+                "range"
+              ],
+              "imports": [
+                "accepts",
+                "node:net",
+                "type-is",
+                "node:http",
+                "fresh",
+                "range-parser"
+              ]
+            },
+            {
+              "id": 2,
+              "path": "lib/utils.js",
+              "symbols": [
+                "contentType",
+                "etag",
+                "mime",
+                "proxyaddr",
+                "qs",
+                "querystring",
+                "acceptParams",
+                "length",
+                "colonIndex",
+                "index",
+                "ret",
+                "splitIndex",
+                "colonIndex",
+                "endIndex",
+                "key",
+                "value"
+              ],
+              "imports": [
+                "node:http",
+                "content-type",
+                "etag",
+                "mime-types",
+                "proxy-addr",
+                "qs"
+              ]
+            },
+            {
+              "id": 3,
+              "path": "test/acceptance/content-negotiation.js",
+              "symbols": [
+                "request"
+              ],
+              "imports": [
+                "supertest",
+                "../../examples/content-negotiation"
+              ]
+            },
+            {
+              "id": 4,
+              "path": "examples/search/public/client.js",
+              "symbols": [
+                "search",
+                "code",
+                "xhr"
+              ],
+              "imports": []
+            },
+            {
+              "id": 5,
+              "path": "test/req.accepts.js",
+              "symbols": [
+                "express",
+                "app",
+                "app",
+                "app",
+                "app",
+                "app",
+                "app",
+                "app",
+                "app",
+                "app"
+              ],
+              "imports": [
+                "../",
+                "supertest"
+              ]
+            },
+            {
+              "id": 6,
+              "path": "test/req.acceptsCharsets.js",
+              "symbols": [
+                "express",
+                "app",
+                "app",
+                "app"
+              ],
+              "imports": [
+                "../",
+                "supertest"
+              ]
+            },
+            {
+              "id": 7,
+              "path": "test/req.acceptsEncodings.js",
+              "symbols": [
+                "express",
+                "app",
+                "app"
+              ],
+              "imports": [
+                "../",
+                "supertest"
+              ]
+            },
+            {
+              "id": 8,
+              "path": "test/req.acceptsLanguages.js",
+              "symbols": [
+                "express",
+                "app",
+                "app",
+                "app"
+              ],
+              "imports": [
+                "../",
+                "supertest"
+              ]
+            },
+            {
+              "id": 9,
+              "path": "test/req.ip.js",
+              "symbols": [
+                "express",
+                "app",
+                "app",
+                "app",
+                "app",
+                "sub",
+                "app",
+                "test",
+                "app",
+                "test",
+                "getExpectedClientAddress"
+              ],
+              "imports": [
+                "../",
+                "supertest"
+              ]
+            }
+          ],
+          "model_attempted": true,
+          "events": [
+            {
+              "kind": "inspect",
+              "step": 1,
+              "path": "lib/request.js",
+              "first": 14,
+              "last": 25
+            },
+            {
+              "kind": "inspect",
+              "step": 2,
+              "path": "lib/response.js",
+              "first": 13,
+              "last": 24
+            }
+          ],
+          "padded_from_ranker": 2,
+          "model": "qwen3.5:4b",
+          "seconds": 1.1741,
+          "load_seconds": 0.023,
+          "generated_tokens": 66,
+          "rank": 1,
+          "view_correct": true
+        }
+      },
+      "in_shortlist": true
+    },
+    {
+      "repository": "django",
+      "question": "Which function converts a title into a URL slug?",
+      "expected": "django/utils/text.py",
+      "expected_view": "symbols",
+      "anchor": "def slugify",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "Gruntfile.js",
+            "django/__init__.py",
+            "django/__main__.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": false
+        },
+        "legacy_lexical": {
+          "paths": [
+            "django/template/defaultfilters.py",
+            "tests/admin_docs/test_views.py",
+            "tests/admin_views/models.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0134,
+          "rank": null,
+          "view_correct": false
+        },
+        "weighted_lexical": {
+          "paths": [
+            "tests/template_tests/filter_tests/test_title.py",
+            "tests/admin_views/models.py",
+            "django/db/models/fields/__init__.py"
+          ],
+          "view": "symbols",
+          "source": "lexical",
+          "shortlist": [
+            "tests/template_tests/filter_tests/test_title.py",
+            "tests/admin_views/models.py",
+            "django/db/models/fields/__init__.py",
+            "django/forms/fields.py",
+            "django/urls/converters.py",
+            "tests/urlpatterns_reverse/tests.py",
+            "tests/admin_inlines/models.py",
+            "tests/admin_views/admin.py",
+            "tests/expressions_case/tests.py",
+            "tests/field_deconstruction/tests.py"
+          ],
+          "model_inputs": [],
+          "model_attempted": false,
+          "events": [],
+          "seconds": 0.0008,
+          "rank": null,
+          "view_correct": true
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "django/urls/converters.py",
+            "tests/template_tests/filter_tests/test_title.py",
+            "tests/admin_views/models.py"
+          ],
+          "view": "symbols",
+          "source": "model",
+          "shortlist": [
+            "tests/template_tests/filter_tests/test_title.py",
+            "tests/admin_views/models.py",
+            "django/db/models/fields/__init__.py",
+            "django/forms/fields.py",
+            "django/urls/converters.py",
+            "tests/urlpatterns_reverse/tests.py",
+            "tests/admin_inlines/models.py",
+            "tests/admin_views/admin.py",
+            "tests/expressions_case/tests.py",
+            "tests/field_deconstruction/tests.py"
+          ],
+          "model_inputs": [
+            {
+              "id": 0,
+              "path": "tests/template_tests/filter_tests/test_title.py",
+              "symbols": [
+                "TitleTests",
+                "test_title1",
+                "test_title2",
+                "FunctionTests",
+                "test_title",
+                "test_unicode",
+                "test_non_string_input"
+              ],
+              "imports": [
+                "django.template.defaultfilters",
+                "django.test",
+                "..utils"
+              ]
+            },
+            {
+              "id": 1,
+              "path": "tests/admin_views/models.py",
+              "symbols": [
+                "Section",
+                "__str__",
+                "name_property",
+                "Article",
+                "__str__",
+                "model_year",
+                "model_year_reversed",
+                "model_property_year",
+                "model_month",
+                "model_property_is_from_past",
+                "Book",
+                "__str__",
+                "get_absolute_url",
+                "Promo",
+                "__str__",
+                "Chapter"
+              ],
+              "imports": [
+                "datetime",
+                "tempfile",
+                "uuid",
+                "django.contrib",
+                "django.contrib.auth.models",
+                "django.contrib.contenttypes.fields"
+              ]
+            },
+            {
+              "id": 2,
+              "path": "django/db/models/fields/__init__.py",
+              "symbols": [
+                "Empty",
+                "NOT_PROVIDED",
+                "_load_field",
+                "_empty",
+                "return_None",
+                "Field",
+                "_description",
+                "__init__",
+                "__str__",
+                "__repr__",
+                "check",
+                "_check_field_name",
+                "_choices_is_value",
+                "_check_choices",
+                "_check_db_default",
+                "_check_db_index"
+              ],
+              "imports": [
+                "copy",
+                "datetime",
+                "decimal",
+                "operator",
+                "uuid",
+                "warnings"
+              ]
+            },
+            {
+              "id": 3,
+              "path": "django/forms/fields.py",
+              "symbols": [
+                "Field",
+                "__init__",
+                "prepare_value",
+                "to_python",
+                "validate",
+                "run_validators",
+                "clean",
+                "bound_data",
+                "widget_attrs",
+                "has_changed",
+                "get_bound_field",
+                "__deepcopy__",
+                "_clean_bound_field",
+                "CharField",
+                "__init__",
+                "to_python"
+              ],
+              "imports": [
+                "copy",
+                "datetime",
+                "json",
+                "math",
+                "operator",
+                "os"
+              ]
+            },
+            {
+              "id": 4,
+              "path": "django/urls/converters.py",
+              "symbols": [
+                "IntConverter",
+                "to_python",
+                "to_url",
+                "StringConverter",
+                "to_python",
+                "to_url",
+                "UUIDConverter",
+                "to_python",
+                "to_url",
+                "SlugConverter",
+                "PathConverter",
+                "register_converter",
+                "get_converters"
+              ],
+              "imports": [
+                "functools",
+                "uuid",
+                "warnings",
+                "django.utils.deprecation",
+                "django.urls.resolvers"
+              ]
+            },
+            {
+              "id": 5,
+              "path": "tests/urlpatterns_reverse/tests.py",
+              "symbols": [
+                "NoURLPatternsTests",
+                "test_no_urls_exception",
+                "URLPatternReverse",
+                "test_urlpattern_reverse",
+                "test_reverse_none",
+                "test_mixing_args_and_kwargs",
+                "test_prefix_braces",
+                "test_prefix_parenthesis",
+                "test_prefix_format_char",
+                "test_non_urlsafe_prefix_with_args",
+                "test_patterns_reported",
+                "test_script_name_escaping",
+                "test_view_not_found_message",
+                "test_no_args_message",
+                "test_illegal_args_message",
+                "test_illegal_kwargs_message"
+              ],
+              "imports": [
+                "pickle",
+                "sys",
+                "threading",
+                "admin_scripts.tests",
+                "django.conf",
+                "django.contrib.auth.models"
+              ]
+            },
+            {
+              "id": 6,
+              "path": "tests/admin_inlines/models.py",
+              "symbols": [
+                "Parent",
+                "__str__",
+                "Teacher",
+                "__str__",
+                "Child",
+                "__str__",
+                "Book",
+                "__str__",
+                "Author",
+                "NonAutoPKBook",
+                "save",
+                "NonAutoPKBookChild",
+                "EditablePKBook",
+                "Holder",
+                "Inner",
+                "get_absolute_url"
+              ],
+              "imports": [
+                "random",
+                "uuid",
+                "django.contrib.contenttypes.fields",
+                "django.contrib.contenttypes.models",
+                "django.core.exceptions",
+                "django.db"
+              ]
+            },
+            {
+              "id": 7,
+              "path": "tests/admin_views/admin.py",
+              "symbols": [
+                "callable_year",
+                "ArticleInline",
+                "ChapterInline",
+                "ChapterXtra1Admin",
+                "ArticleForm",
+                "Meta",
+                "ArticleAdminWithExtraUrl",
+                "get_urls",
+                "extra_json",
+                "ArticleAdmin",
+                "order_by_expression",
+                "order_by_f_expression",
+                "order_by_orderby_expression",
+                "changelist_view",
+                "modeladmin_year",
+                "delete_model"
+              ],
+              "imports": [
+                "datetime",
+                "io",
+                "wsgiref.util",
+                "django",
+                "django.contrib",
+                "django.contrib.admin"
+              ]
+            },
+            {
+              "id": 8,
+              "path": "tests/expressions_case/tests.py",
+              "symbols": [
+                "CaseExpressionTests",
+                "setUpTestData",
+                "test_annotate",
+                "test_annotate_without_default",
+                "test_annotate_with_expression_as_value",
+                "test_annotate_with_expression_as_condition",
+                "test_annotate_with_join_in_value",
+                "test_annotate_with_in_clause",
+                "test_annotate_with_join_in_condition",
+                "test_annotate_with_join_in_predicate",
+                "test_annotate_with_annotation_in_value",
+                "test_annotate_with_annotation_in_condition",
+                "test_annotate_with_annotation_in_predicate",
+                "test_annotate_with_aggregation_in_value",
+                "test_annotate_with_aggregation_in_condition",
+                "test_annotate_with_aggregation_in_predicate"
+              ],
+              "imports": [
+                "unittest",
+                "datetime",
+                "decimal",
+                "operator",
+                "uuid",
+                "django.core.exceptions"
+              ]
+            },
+            {
+              "id": 9,
+              "path": "tests/field_deconstruction/tests.py",
+              "symbols": [
+                "FieldDeconstructionTests",
+                "test_name",
+                "test_db_tablespace",
+                "test_auto_field",
+                "test_big_integer_field",
+                "test_boolean_field",
+                "test_char_field",
+                "test_char_field_choices",
+                "test_choices_iterator",
+                "test_choices_iterable",
+                "test_choices_callable",
+                "get_choices",
+                "test_csi_field",
+                "test_date_field",
+                "test_datetime_field",
+                "test_decimal_field"
+              ],
+              "imports": [
+                "django.apps",
+                "django.db",
+                "django.test",
+                "django.test.utils",
+                "django.utils.choices",
+                "django.contrib.auth.models"
+              ]
+            }
+          ],
+          "model_attempted": true,
+          "events": [
+            {
+              "kind": "inspect",
+              "step": 1,
+              "path": "django/urls/converters.py",
+              "first": 6,
+              "last": 17
+            },
+            {
+              "kind": "inspect",
+              "step": 2,
+              "path": "tests/template_tests/filter_tests/test_title.py",
+              "first": 5,
+              "last": 16
+            }
+          ],
+          "padded_from_ranker": 2,
+          "model": "qwen3.5:4b",
+          "seconds": 1.1892,
+          "load_seconds": 0.024,
+          "generated_tokens": 66,
+          "rank": null,
+          "view_correct": true
+        }
+      },
+      "in_shortlist": false
+    },
+    {
+      "repository": "django",
+      "question": "How is a raw password hashed before it is saved?",
+      "expected": "django/contrib/auth/hashers.py",
+      "expected_view": "source",
+      "anchor": "def make_password",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "Gruntfile.js",
+            "django/__init__.py",
+            "django/__main__.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": false
+        },
+        "legacy_lexical": {
+          "paths": [
+            "tests/admin_views/tests.py",
+            "tests/expressions/tests.py",
+            "tests/mail/tests.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0157,
+          "rank": null,
+          "view_correct": false
+        },
+        "weighted_lexical": {
+          "paths": [
+            "tests/admin_views/tests.py",
+            "django/contrib/admin/static/admin/js/unusable_password_field.js",
+            "django/contrib/auth/password_validation.py"
+          ],
+          "view": "source",
+          "source": "lexical",
+          "shortlist": [
+            "tests/admin_views/tests.py",
+            "django/contrib/admin/static/admin/js/unusable_password_field.js",
+            "django/contrib/auth/password_validation.py",
+            "tests/admin_views/test_password_form.py",
+            "tests/auth_tests/models/no_password.py",
+            "tests/mail/tests.py",
+            "tests/prefetch_related/tests.py",
+            "django/contrib/staticfiles/storage.py",
+            "js_tests/admin/DateTimeShortcuts.test.js",
+            "tests/staticfiles_tests/test_storage.py"
+          ],
+          "model_inputs": [],
+          "model_attempted": false,
+          "events": [],
+          "seconds": 0.0004,
+          "rank": null,
+          "view_correct": true
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "django/contrib/auth/password_validation.py",
+            "tests/admin_views/tests.py",
+            "django/contrib/admin/static/admin/js/unusable_password_field.js"
+          ],
+          "view": "source",
+          "source": "model",
+          "shortlist": [
+            "tests/admin_views/tests.py",
+            "django/contrib/admin/static/admin/js/unusable_password_field.js",
+            "django/contrib/auth/password_validation.py",
+            "tests/admin_views/test_password_form.py",
+            "tests/auth_tests/models/no_password.py",
+            "tests/mail/tests.py",
+            "tests/prefetch_related/tests.py",
+            "django/contrib/staticfiles/storage.py",
+            "js_tests/admin/DateTimeShortcuts.test.js",
+            "tests/staticfiles_tests/test_storage.py"
+          ],
+          "model_inputs": [
+            {
+              "id": 0,
+              "path": "tests/admin_views/tests.py",
+              "symbols": [
+                "make_aware_datetimes",
+                "AdminFieldExtractionMixin",
+                "get_admin_form_fields",
+                "get_admin_readonly_fields",
+                "get_admin_readonly_field",
+                "AdminViewBasicTestCase",
+                "setUpTestData",
+                "setUp",
+                "assertContentBefore",
+                "AdminViewBasicTest",
+                "test_trailing_slash_required",
+                "test_basic_add_GET",
+                "test_add_with_GET_args",
+                "test_add_query_string_persists",
+                "test_change_query_string_persists",
+                "test_basic_edit_GET"
+              ],
+              "imports": [
+                "datetime",
+                "os",
+                "re",
+                "unittest",
+                "zoneinfo",
+                "urllib.parse"
+              ]
+            },
+            {
+              "id": 1,
+              "path": "django/contrib/admin/static/admin/js/unusable_password_field.js",
+              "symbols": [
+                "usablePassword",
+                "submit1",
+                "submit2",
+                "messages"
+              ],
+              "imports": []
+            },
+            {
+              "id": 2,
+              "path": "django/contrib/auth/password_validation.py",
+              "symbols": [
+                "get_default_password_validators",
+                "get_password_validators",
+                "validate_password",
+                "password_changed",
+                "password_validators_help_texts",
+                "_password_validators_help_text_html",
+                "MinimumLengthValidator",
+                "__init__",
+                "validate",
+                "get_error_message",
+                "get_help_text",
+                "exceeds_maximum_length_ratio",
+                "UserAttributeSimilarityValidator",
+                "__init__",
+                "validate",
+                "get_error_message"
+              ],
+              "imports": [
+                "functools",
+                "gzip",
+                "re",
+                "difflib",
+                "pathlib",
+                "django.conf"
+              ]
+            },
+            {
+              "id": 3,
+              "path": "tests/admin_views/test_password_form.py",
+              "symbols": [
+                "SeleniumAuthTests",
+                "setUp",
+                "test_add_new_user",
+                "test_change_password_for_existing_user"
+              ],
+              "imports": [
+                "django.contrib.admin.tests",
+                "django.contrib.auth.models",
+                "django.test",
+                "django.urls",
+                "selenium.common",
+                "selenium.webdriver.common.by"
+              ]
+            },
+            {
+              "id": 4,
+              "path": "tests/auth_tests/models/no_password.py",
+              "symbols": [
+                "UserManager",
+                "_create_user",
+                "create_superuser",
+                "NoPasswordUser"
+              ],
+              "imports": [
+                "django.contrib.auth.base_user",
+                "django.db"
+              ]
+            },
+            {
+              "id": 5,
+              "path": "tests/mail/tests.py",
+              "symbols": [
+                "message_from_bytes",
+                "MailTestsMixin",
+                "assertMessageHasHeaders",
+                "assertStartsWith",
+                "assertEndsWith",
+                "get_raw_attachments",
+                "get_decoded_attachments",
+                "get_message_structure",
+                "MailTests",
+                "test_ascii",
+                "test_nonascii_as_string_with_ascii_charset",
+                "simplified_set_payload",
+                "test_multiple_recipients",
+                "test_header_omitted_for_no_to_recipients",
+                "test_recipients_with_empty_strings",
+                "test_cc"
+              ],
+              "imports": [
+                "mimetypes",
+                "os",
+                "shutil",
+                "socket",
+                "sys",
+                "tempfile"
+              ]
+            },
+            {
+              "id": 6,
+              "path": "tests/prefetch_related/tests.py",
+              "symbols": [
+                "TestDataMixin",
+                "setUpTestData",
+                "PrefetchRelatedTests",
+                "assertWhereContains",
+                "test_m2m_forward",
+                "test_m2m_reverse",
+                "test_foreignkey_forward",
+                "test_foreignkey_reverse",
+                "test_onetoone_reverse_no_match",
+                "test_onetoone_reverse_with_to_field_pk",
+                "test_survives_clone",
+                "test_len",
+                "test_bool",
+                "test_count",
+                "test_exists",
+                "test_in_and_prefetch_related"
+              ],
+              "imports": [
+                "unittest",
+                "django.contrib.contenttypes.models",
+                "django.core.exceptions",
+                "django.db",
+                "django.db.models",
+                "django.db.models.fields.related"
+              ]
+            },
+            {
+              "id": 7,
+              "path": "django/contrib/staticfiles/storage.py",
+              "symbols": [
+                "StaticFilesStorage",
+                "__init__",
+                "path",
+                "HashedFilesMixin",
+                "__init__",
+                "file_hash",
+                "hashed_name",
+                "_url",
+                "url",
+                "url_converter",
+                "converter",
+                "post_process",
+                "_post_process",
+                "path_level",
+                "clean_name",
+                "hash_key"
+              ],
+              "imports": [
+                "json",
+                "os",
+                "posixpath",
+                "re",
+                "hashlib",
+                "urllib.parse"
+              ]
+            },
+            {
+              "id": 8,
+              "path": "js_tests/admin/DateTimeShortcuts.test.js",
+              "symbols": [
+                "$",
+                "dateField",
+                "shortcuts",
+                "$",
+                "timeField",
+                "$",
+                "savedOffset",
+                "timeField"
+              ],
+              "imports": []
+            },
+            {
+              "id": 9,
+              "path": "tests/staticfiles_tests/test_storage.py",
+              "symbols": [
+                "hashed_file_path",
+                "TestHashedFiles",
+                "tearDown",
+                "assertPostCondition",
+                "test_template_tag_return",
+                "test_template_tag_simple_content",
+                "test_path_ignored_completely",
+                "test_path_with_querystring",
+                "test_path_with_fragment",
+                "test_path_with_querystring_and_fragment",
+                "test_template_tag_absolute",
+                "test_template_tag_absolute_root",
+                "test_template_tag_relative",
+                "test_import_replacement",
+                "test_template_tag_deep_relative",
+                "test_template_tag_url"
+              ],
+              "imports": [
+                "json",
+                "os",
+                "shutil",
+                "sys",
+                "tempfile",
+                "unittest"
+              ]
+            }
+          ],
+          "model_attempted": true,
+          "events": [
+            {
+              "kind": "inspect",
+              "step": 1,
+              "path": "django/contrib/auth/password_validation.py",
+              "first": 19,
+              "last": 30
+            },
+            {
+              "kind": "inspect",
+              "step": 2,
+              "path": "tests/admin_views/tests.py",
+              "first": 153,
+              "last": 164
+            }
+          ],
+          "padded_from_ranker": 2,
+          "model": "qwen3.5:4b",
+          "seconds": 1.1375,
+          "load_seconds": 0.02,
+          "generated_tokens": 66,
+          "rank": null,
+          "view_correct": true
+        }
+      },
+      "in_shortlist": false
+    },
+    {
+      "repository": "django",
+      "question": "Where are plain URLs in text turned into HTML links?",
+      "expected": "django/utils/html.py",
+      "expected_view": "source",
+      "anchor": "def urlize",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "Gruntfile.js",
+            "django/__init__.py",
+            "django/__main__.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": false
+        },
+        "legacy_lexical": {
+          "paths": [
+            "tests/admin_views/tests.py",
+            "tests/auth_tests/test_forms.py",
+            "tests/auth_tests/test_views.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0212,
+          "rank": null,
+          "view_correct": false
+        },
+        "weighted_lexical": {
+          "paths": [
+            "tests/admin_views/tests.py",
+            "django/utils/text.py",
+            "django/utils/html.py"
+          ],
+          "view": "symbols",
+          "source": "lexical",
+          "shortlist": [
+            "tests/admin_views/tests.py",
+            "django/utils/text.py",
+            "django/utils/html.py",
+            "tests/view_tests/tests/test_debug.py",
+            "tests/urlpatterns_reverse/tests.py",
+            "tests/admin_changelist/tests.py",
+            "tests/admin_custom_urls/tests.py",
+            "tests/utils_tests/test_text.py",
+            "django/contrib/auth/password_validation.py",
+            "django/views/debug.py"
+          ],
+          "model_inputs": [],
+          "model_attempted": false,
+          "events": [],
+          "seconds": 0.0013,
+          "rank": 3,
+          "view_correct": false
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "django/utils/html.py",
+            "tests/admin_views/tests.py",
+            "django/utils/text.py"
+          ],
+          "view": "source",
+          "source": "model",
+          "shortlist": [
+            "tests/admin_views/tests.py",
+            "django/utils/text.py",
+            "django/utils/html.py",
+            "tests/view_tests/tests/test_debug.py",
+            "tests/urlpatterns_reverse/tests.py",
+            "tests/admin_changelist/tests.py",
+            "tests/admin_custom_urls/tests.py",
+            "tests/utils_tests/test_text.py",
+            "django/contrib/auth/password_validation.py",
+            "django/views/debug.py"
+          ],
+          "model_inputs": [
+            {
+              "id": 0,
+              "path": "tests/admin_views/tests.py",
+              "symbols": [
+                "make_aware_datetimes",
+                "AdminFieldExtractionMixin",
+                "get_admin_form_fields",
+                "get_admin_readonly_fields",
+                "get_admin_readonly_field",
+                "AdminViewBasicTestCase",
+                "setUpTestData",
+                "setUp",
+                "assertContentBefore",
+                "AdminViewBasicTest",
+                "test_trailing_slash_required",
+                "test_basic_add_GET",
+                "test_add_with_GET_args",
+                "test_add_query_string_persists",
+                "test_change_query_string_persists",
+                "test_basic_edit_GET"
+              ],
+              "imports": [
+                "datetime",
+                "os",
+                "re",
+                "unittest",
+                "zoneinfo",
+                "urllib.parse"
+              ]
+            },
+            {
+              "id": 1,
+              "path": "django/utils/text.py",
+              "symbols": [
+                "capfirst",
+                "wrap",
+                "add_truncation_text",
+                "calculate_truncate_chars_length",
+                "TruncateHTMLParser",
+                "TruncationCompleted",
+                "__init__",
+                "void_elements",
+                "handle_startendtag",
+                "handle_starttag",
+                "handle_endtag",
+                "handle_data",
+                "feed",
+                "TruncateCharsHTMLParser",
+                "__init__",
+                "process"
+              ],
+              "imports": [
+                "gzip",
+                "re",
+                "secrets",
+                "textwrap",
+                "unicodedata",
+                "collections"
+              ]
+            },
+            {
+              "id": 2,
+              "path": "django/utils/html.py",
+              "symbols": [
+                "escape",
+                "escapejs",
+                "json_script",
+                "conditional_escape",
+                "format_html",
+                "format_html_join",
+                "linebreaks",
+                "MLStripper",
+                "__init__",
+                "handle_data",
+                "handle_entityref",
+                "handle_charref",
+                "get_data",
+                "_strip_once",
+                "strip_tags",
+                "strip_spaces_between_tags"
+              ],
+              "imports": [
+                "html",
+                "json",
+                "re",
+                "warnings",
+                "collections.abc",
+                "html.parser"
+              ]
+            },
+            {
+              "id": 3,
+              "path": "tests/view_tests/tests/test_debug.py",
+              "symbols": [
+                "User",
+                "__str__",
+                "WithoutEmptyPathUrls",
+                "CallableSettingWrapperTests",
+                "test_repr",
+                "WrappedCallable",
+                "__repr__",
+                "__call__",
+                "DebugViewTests",
+                "test_files",
+                "test_400",
+                "test_400_bad_request",
+                "test_403",
+                "test_403_template",
+                "test_404",
+                "test_404_not_in_urls"
+              ],
+              "imports": [
+                "importlib",
+                "inspect",
+                "os",
+                "re",
+                "sys",
+                "tempfile"
+              ]
+            },
+            {
+              "id": 4,
+              "path": "tests/urlpatterns_reverse/tests.py",
+              "symbols": [
+                "NoURLPatternsTests",
+                "test_no_urls_exception",
+                "URLPatternReverse",
+                "test_urlpattern_reverse",
+                "test_reverse_none",
+                "test_mixing_args_and_kwargs",
+                "test_prefix_braces",
+                "test_prefix_parenthesis",
+                "test_prefix_format_char",
+                "test_non_urlsafe_prefix_with_args",
+                "test_patterns_reported",
+                "test_script_name_escaping",
+                "test_view_not_found_message",
+                "test_no_args_message",
+                "test_illegal_args_message",
+                "test_illegal_kwargs_message"
+              ],
+              "imports": [
+                "pickle",
+                "sys",
+                "threading",
+                "admin_scripts.tests",
+                "django.conf",
+                "django.contrib.auth.models"
+              ]
+            },
+            {
+              "id": 5,
+              "path": "tests/admin_changelist/tests.py",
+              "symbols": [
+                "build_tbody_html",
+                "ChangeListTests",
+                "setUpTestData",
+                "_create_superuser",
+                "_mocked_authenticated_request",
+                "test_repr",
+                "test_specified_ordering_by_f_expression",
+                "OrderedByFBandAdmin",
+                "test_specified_ordering_by_f_expression_without_asc_desc",
+                "OrderedByFBandAdmin",
+                "test_select_related_preserved",
+                "test_select_related_preserved_when_multi_valued_in_search_fields",
+                "test_select_related_as_tuple",
+                "test_select_related_as_empty_tuple",
+                "test_get_select_related_custom_method",
+                "GetListSelectRelatedAdmin"
+              ],
+              "imports": [
+                "datetime",
+                "unittest",
+                "django.contrib",
+                "django.contrib.admin.models",
+                "django.contrib.admin.options",
+                "django.contrib.admin.templatetags.admin_list"
+              ]
+            },
+            {
+              "id": 6,
+              "path": "tests/admin_custom_urls/tests.py",
+              "symbols": [
+                "AdminCustomUrlsTest",
+                "setUpTestData",
+                "setUp",
+                "test_basic_add_GET",
+                "test_add_with_GET_args",
+                "test_basic_add_POST",
+                "test_admin_URLs_no_clash",
+                "test_post_save_add_redirect",
+                "test_post_save_change_redirect",
+                "test_post_url_continue"
+              ],
+              "imports": [
+                "django.contrib.admin.utils",
+                "django.contrib.admin.views.main",
+                "django.contrib.auth.models",
+                "django.template.response",
+                "django.test",
+                "django.urls"
+              ]
+            },
+            {
+              "id": 7,
+              "path": "tests/utils_tests/test_text.py",
+              "symbols": [
+                "TestUtilsText",
+                "test_get_text_list",
+                "test_smart_split",
+                "test_truncate_chars",
+                "test_truncate_chars_html",
+                "test_truncate_chars_html_size_limit",
+                "test_truncate_chars_html_with_newline_inside_tag",
+                "test_truncate_chars_html_with_void_elements",
+                "test_truncate_chars_html_with_html_entities",
+                "test_truncate_words",
+                "test_truncate_html_words",
+                "test_truncate_words_html_size_limit",
+                "test_wrap",
+                "test_normalize_newlines",
+                "test_phone2numeric",
+                "test_slugify"
+              ],
+              "imports": [
+                "json",
+                "sys",
+                "unittest.mock",
+                "django.core.exceptions",
+                "django.test",
+                "django.utils"
+              ]
+            },
+            {
+              "id": 8,
+              "path": "django/contrib/auth/password_validation.py",
+              "symbols": [
+                "get_default_password_validators",
+                "get_password_validators",
+                "validate_password",
+                "password_changed",
+                "password_validators_help_texts",
+                "_password_validators_help_text_html",
+                "MinimumLengthValidator",
+                "__init__",
+                "validate",
+                "get_error_message",
+                "get_help_text",
+                "exceeds_maximum_length_ratio",
+                "UserAttributeSimilarityValidator",
+                "__init__",
+                "validate",
+                "get_error_message"
+              ],
+              "imports": [
+                "functools",
+                "gzip",
+                "re",
+                "difflib",
+                "pathlib",
+                "django.conf"
+              ]
+            },
+            {
+              "id": 9,
+              "path": "django/views/debug.py",
+              "symbols": [
+                "builtin_template_path",
+                "ExceptionCycleWarning",
+                "CallableSettingWrapper",
+                "__init__",
+                "__repr__",
+                "technical_500_response",
+                "get_default_exception_reporter_filter",
+                "get_exception_reporter_filter",
+                "get_exception_reporter_class",
+                "get_caller",
+                "SafeExceptionReporterFilter",
+                "cleanse_setting",
+                "get_safe_settings",
+                "get_safe_request_meta",
+                "get_safe_cookies",
+                "is_active"
+              ],
+              "imports": [
+                "functools",
+                "inspect",
+                "itertools",
+                "re",
+                "sys",
+                "types"
+              ]
+            }
+          ],
+          "model_attempted": true,
+          "events": [
+            {
+              "kind": "search",
+              "step": 1,
+              "query": "plain URL text HTML link conversion",
+              "paths": [
+                "django/utils/html.py",
+                "django/utils/text.py",
+                "tests/admin_views/tests.py",
+                "tests/syndication_tests/tests.py",
+                "tests/view_tests/tests/test_debug.py",
+                "tests/admin_views/admin.py",
+                "tests/auth_tests/test_forms.py",
+                "tests/auth_tests/test_views.py",
+                "tests/utils_tests/test_text.py",
+                "tests/admin_changelist/tests.py"
+              ],
+              "model_inputs": [
+                {
+                  "id": 0,
+                  "path": "django/utils/html.py",
+                  "symbols": [
+                    "escape",
+                    "escapejs",
+                    "json_script",
+                    "conditional_escape",
+                    "format_html",
+                    "format_html_join",
+                    "linebreaks",
+                    "MLStripper",
+                    "__init__",
+                    "handle_data",
+                    "handle_entityref",
+                    "handle_charref",
+                    "get_data",
+                    "_strip_once",
+                    "strip_tags",
+                    "strip_spaces_between_tags"
+                  ],
+                  "imports": [
+                    "html",
+                    "json",
+                    "re",
+                    "warnings",
+                    "collections.abc",
+                    "html.parser"
+                  ]
+                },
+                {
+                  "id": 1,
+                  "path": "django/utils/text.py",
+                  "symbols": [
+                    "capfirst",
+                    "wrap",
+                    "add_truncation_text",
+                    "calculate_truncate_chars_length",
+                    "TruncateHTMLParser",
+                    "TruncationCompleted",
+                    "__init__",
+                    "void_elements",
+                    "handle_startendtag",
+                    "handle_starttag",
+                    "handle_endtag",
+                    "handle_data",
+                    "feed",
+                    "TruncateCharsHTMLParser",
+                    "__init__",
+                    "process"
+                  ],
+                  "imports": [
+                    "gzip",
+                    "re",
+                    "secrets",
+                    "textwrap",
+                    "unicodedata",
+                    "collections"
+                  ]
+                },
+                {
+                  "id": 2,
+                  "path": "tests/admin_views/tests.py",
+                  "symbols": [
+                    "make_aware_datetimes",
+                    "AdminFieldExtractionMixin",
+                    "get_admin_form_fields",
+                    "get_admin_readonly_fields",
+                    "get_admin_readonly_field",
+                    "AdminViewBasicTestCase",
+                    "setUpTestData",
+                    "setUp",
+                    "assertContentBefore",
+                    "AdminViewBasicTest",
+                    "test_trailing_slash_required",
+                    "test_basic_add_GET",
+                    "test_add_with_GET_args",
+                    "test_add_query_string_persists",
+                    "test_change_query_string_persists",
+                    "test_basic_edit_GET"
+                  ],
+                  "imports": [
+                    "datetime",
+                    "os",
+                    "re",
+                    "unittest",
+                    "zoneinfo",
+                    "urllib.parse"
+                  ]
+                },
+                {
+                  "id": 3,
+                  "path": "tests/syndication_tests/tests.py",
+                  "symbols": [
+                    "FeedTestCase",
+                    "setUpTestData",
+                    "assertChildNodes",
+                    "assertChildNodeContent",
+                    "assertCategories",
+                    "SyndicationFeedTest",
+                    "setUpClass",
+                    "test_rss2_feed",
+                    "test_rss2_feed_with_callable_object",
+                    "test_rss2_feed_with_decorated_methods",
+                    "test_rss2_feed_with_wrong_decorated_methods",
+                    "test_rss2_feed_guid_permalink_false",
+                    "test_rss2_feed_guid_permalink_true",
+                    "test_rss2_single_enclosure",
+                    "test_rss2_multiple_enclosures",
+                    "test_rss091_feed"
+                  ],
+                  "imports": [
+                    "datetime",
+                    "xml.dom",
+                    "django.contrib.sites.models",
+                    "django.contrib.syndication",
+                    "django.core.exceptions",
+                    "django.templatetags.static"
+                  ]
+                },
+                {
+                  "id": 4,
+                  "path": "tests/view_tests/tests/test_debug.py",
+                  "symbols": [
+                    "User",
+                    "__str__",
+                    "WithoutEmptyPathUrls",
+                    "CallableSettingWrapperTests",
+                    "test_repr",
+                    "WrappedCallable",
+                    "__repr__",
+                    "__call__",
+                    "DebugViewTests",
+                    "test_files",
+                    "test_400",
+                    "test_400_bad_request",
+                    "test_403",
+                    "test_403_template",
+                    "test_404",
+                    "test_404_not_in_urls"
+                  ],
+                  "imports": [
+                    "importlib",
+                    "inspect",
+                    "os",
+                    "re",
+                    "sys",
+                    "tempfile"
+                  ]
+                },
+                {
+                  "id": 5,
+                  "path": "tests/admin_views/admin.py",
+                  "symbols": [
+                    "callable_year",
+                    "ArticleInline",
+                    "ChapterInline",
+                    "ChapterXtra1Admin",
+                    "ArticleForm",
+                    "Meta",
+                    "ArticleAdminWithExtraUrl",
+                    "get_urls",
+                    "extra_json",
+                    "ArticleAdmin",
+                    "order_by_expression",
+                    "order_by_f_expression",
+                    "order_by_orderby_expression",
+                    "changelist_view",
+                    "modeladmin_year",
+                    "delete_model"
+                  ],
+                  "imports": [
+                    "datetime",
+                    "io",
+                    "wsgiref.util",
+                    "django",
+                    "django.contrib",
+                    "django.contrib.admin"
+                  ]
+                },
+                {
+                  "id": 6,
+                  "path": "tests/auth_tests/test_forms.py",
+                  "symbols": [
+                    "TestDataMixin",
+                    "setUpTestData",
+                    "ExtraValidationFormMixin",
+                    "__init__",
+                    "failing_helper",
+                    "BaseUserCreationFormTest",
+                    "test_form_fields",
+                    "test_user_already_exists",
+                    "test_invalid_data",
+                    "test_password_verification",
+                    "test_both_passwords",
+                    "test_success",
+                    "test_unicode_username",
+                    "test_normalize_username",
+                    "test_invalid_username_no_normalize",
+                    "test_duplicate_normalized_unicode"
+                  ],
+                  "imports": [
+                    "datetime",
+                    "re",
+                    "sys",
+                    "urllib.parse",
+                    "unittest",
+                    "django"
+                  ]
+                },
+                {
+                  "id": 7,
+                  "path": "tests/auth_tests/test_views.py",
+                  "symbols": [
+                    "RedirectURLMixinTests",
+                    "test_get_default_redirect_url_next_page",
+                    "RedirectURLView",
+                    "test_get_default_redirect_url_no_next_page",
+                    "AuthViewsTestCase",
+                    "setUpTestData",
+                    "login",
+                    "logout",
+                    "assertFormError",
+                    "AuthViewNamedURLTests",
+                    "test_named_urls",
+                    "PasswordResetTest",
+                    "setUp",
+                    "test_email_not_found",
+                    "test_email_found",
+                    "test_extra_email_context"
+                  ],
+                  "imports": [
+                    "datetime",
+                    "itertools",
+                    "re",
+                    "importlib",
+                    "unittest",
+                    "urllib.parse"
+                  ]
+                },
+                {
+                  "id": 8,
+                  "path": "tests/utils_tests/test_text.py",
+                  "symbols": [
+                    "TestUtilsText",
+                    "test_get_text_list",
+                    "test_smart_split",
+                    "test_truncate_chars",
+                    "test_truncate_chars_html",
+                    "test_truncate_chars_html_size_limit",
+                    "test_truncate_chars_html_with_newline_inside_tag",
+                    "test_truncate_chars_html_with_void_elements",
+                    "test_truncate_chars_html_with_html_entities",
+                    "test_truncate_words",
+                    "test_truncate_html_words",
+                    "test_truncate_words_html_size_limit",
+                    "test_wrap",
+                    "test_normalize_newlines",
+                    "test_phone2numeric",
+                    "test_slugify"
+                  ],
+                  "imports": [
+                    "json",
+                    "sys",
+                    "unittest.mock",
+                    "django.core.exceptions",
+                    "django.test",
+                    "django.utils"
+                  ]
+                },
+                {
+                  "id": 9,
+                  "path": "tests/admin_changelist/tests.py",
+                  "symbols": [
+                    "build_tbody_html",
+                    "ChangeListTests",
+                    "setUpTestData",
+                    "_create_superuser",
+                    "_mocked_authenticated_request",
+                    "test_repr",
+                    "test_specified_ordering_by_f_expression",
+                    "OrderedByFBandAdmin",
+                    "test_specified_ordering_by_f_expression_without_asc_desc",
+                    "OrderedByFBandAdmin",
+                    "test_select_related_preserved",
+                    "test_select_related_preserved_when_multi_valued_in_search_fields",
+                    "test_select_related_as_tuple",
+                    "test_select_related_as_empty_tuple",
+                    "test_get_select_related_custom_method",
+                    "GetListSelectRelatedAdmin"
+                  ],
+                  "imports": [
+                    "datetime",
+                    "unittest",
+                    "django.contrib",
+                    "django.contrib.admin.models",
+                    "django.contrib.admin.options",
+                    "django.contrib.admin.templatetags.admin_list"
+                  ]
+                }
+              ],
+              "candidate_paths": [
+                "django/utils/html.py",
+                "django/utils/text.py",
+                "tests/admin_views/tests.py",
+                "tests/syndication_tests/tests.py",
+                "tests/view_tests/tests/test_debug.py",
+                "tests/admin_views/admin.py",
+                "tests/auth_tests/test_forms.py",
+                "tests/auth_tests/test_views.py",
+                "tests/utils_tests/test_text.py",
+                "tests/admin_changelist/tests.py"
+              ]
+            },
+            {
+              "kind": "inspect",
+              "step": 2,
+              "path": "django/utils/html.py",
+              "first": 45,
+              "last": 56
+            }
+          ],
+          "padded_from_ranker": 2,
+          "model": "qwen3.5:4b",
+          "seconds": 1.2638,
+          "load_seconds": 0.021,
+          "generated_tokens": 72,
+          "rank": 1,
+          "view_correct": true
+        }
+      },
+      "in_shortlist": true
+    },
+    {
+      "repository": "cpython",
+      "question": "Where is common leading whitespace removed from every line of a text block?",
+      "expected": "Lib/textwrap.py",
+      "expected_view": "source",
+      "anchor": "def dedent",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "Doc/conf.py",
+            "Doc/includes/dbpickle.py",
+            "Doc/includes/diff.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": false
+        },
+        "legacy_lexical": {
+          "paths": [
+            "Lib/test/test_io.py",
+            "Lib/test/test_email/test_email.py",
+            "Lib/test/test_ssl.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0252,
+          "rank": null,
+          "view_correct": false
+        },
+        "weighted_lexical": {
+          "paths": [
+            "Tools/clinic/clinic.py",
+            "Lib/test/test_io.py",
+            "Lib/idlelib/idle_test/test_pyshell.py"
+          ],
+          "view": "symbols",
+          "source": "lexical",
+          "shortlist": [
+            "Tools/clinic/clinic.py",
+            "Lib/test/test_io.py",
+            "Lib/idlelib/idle_test/test_pyshell.py",
+            "Lib/test/test_clinic.py",
+            "Lib/test/test_email/test_email.py",
+            "Lib/lib2to3/refactor.py",
+            "Lib/idlelib/idle_test/test_format.py",
+            "Lib/test/test_email/test__header_value_parser.py",
+            "Lib/test/test_netrc.py",
+            "Lib/test/test_print.py"
+          ],
+          "model_inputs": [],
+          "model_attempted": false,
+          "events": [],
+          "seconds": 0.0012,
+          "rank": null,
+          "view_correct": false
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "Lib/idlelib/idle_test/test_pyshell.py",
+            "Tools/clinic/clinic.py",
+            "Lib/test/test_io.py"
+          ],
+          "view": "source",
+          "source": "model",
+          "shortlist": [
+            "Tools/clinic/clinic.py",
+            "Lib/test/test_io.py",
+            "Lib/idlelib/idle_test/test_pyshell.py",
+            "Lib/test/test_clinic.py",
+            "Lib/test/test_email/test_email.py",
+            "Lib/lib2to3/refactor.py",
+            "Lib/idlelib/idle_test/test_format.py",
+            "Lib/test/test_email/test__header_value_parser.py",
+            "Lib/test/test_netrc.py",
+            "Lib/test/test_print.py"
+          ],
+          "model_inputs": [
+            {
+              "id": 0,
+              "path": "Tools/clinic/clinic.py",
+              "symbols": [
+                "Sentinels",
+                "__repr__",
+                "Null",
+                "__repr__",
+                "_TextAccumulator",
+                "_text_accumulator",
+                "output",
+                "TextAccumulator",
+                "text_accumulator",
+                "warn_or_fail",
+                "warn_or_fail",
+                "warn_or_fail",
+                "warn",
+                "fail",
+                "quoted_for_c_string",
+                "c_repr"
+              ],
+              "imports": [
+                "abc",
+                "ast",
+                "builtins",
+                "collections",
+                "contextlib",
+                "copy"
+              ]
+            },
+            {
+              "id": 1,
+              "path": "Lib/test/test_io.py",
+              "symbols": [
+                "byteslike",
+                "byteslike",
+                "EmptyStruct",
+                "_default_chunk_size",
+                "MockRawIOWithoutRead",
+                "__init__",
+                "write",
+                "writable",
+                "fileno",
+                "readable",
+                "seekable",
+                "seek",
+                "tell",
+                "readinto",
+                "truncate",
+                "CMockRawIOWithoutRead"
+              ],
+              "imports": [
+                "abc",
+                "array",
+                "errno",
+                "locale",
+                "os",
+                "pickle"
+              ]
+            },
+            {
+              "id": 2,
+              "path": "Lib/idlelib/idle_test/test_pyshell.py",
+              "symbols": [
+                "FunctionTest",
+                "test_restart_line_wide",
+                "test_restart_line_narrow",
+                "PyShellFileListTest",
+                "setUpClass",
+                "tearDownClass",
+                "test_init",
+                "PyShellRemoveLastNewlineAndSurroundingWhitespaceTest",
+                "all_removed",
+                "none_removed",
+                "check_result",
+                "test_empty",
+                "test_newline",
+                "test_whitespace_no_newline",
+                "test_newline_with_whitespace",
+                "test_multiple_newlines"
+              ],
+              "imports": [
+                "idlelib",
+                "unittest",
+                "test.support",
+                "tkinter"
+              ]
+            },
+            {
+              "id": 3,
+              "path": "Lib/test/test_clinic.py",
+              "symbols": [
+                "_ParserBase",
+                "expect_parser_failure",
+                "parse_function_should_fail",
+                "FakeConverter",
+                "__init__",
+                "FakeConverterFactory",
+                "__init__",
+                "__call__",
+                "FakeConvertersDict",
+                "__init__",
+                "get",
+                "FakeClinic",
+                "__init__",
+                "get_destination",
+                "add_destination",
+                "is_directive"
+              ],
+              "imports": [
+                "test",
+                "test.support",
+                "test.support.os_helper",
+                "textwrap",
+                "unittest",
+                "collections"
+              ]
+            },
+            {
+              "id": 4,
+              "path": "Lib/test/test_email/test_email.py",
+              "symbols": [
+                "TestMessageAPI",
+                "test_get_all",
+                "test_getset_charset",
+                "test_set_charset_from_string",
+                "test_set_payload_with_charset",
+                "test_set_payload_with_8bit_data_and_charset",
+                "test_set_payload_with_non_ascii_and_charset_body_encoding_none",
+                "test_set_payload_with_8bit_data_and_charset_body_encoding_none",
+                "test_set_payload_to_list",
+                "test_attach_when_payload_is_string",
+                "test_get_charsets",
+                "test_get_filename",
+                "test_get_filename_with_name_parameter",
+                "test_get_boundary",
+                "test_set_boundary",
+                "test_make_boundary"
+              ],
+              "imports": [
+                "re",
+                "time",
+                "base64",
+                "unittest",
+                "textwrap",
+                "io"
+              ]
+            },
+            {
+              "id": 5,
+              "path": "Lib/lib2to3/refactor.py",
+              "symbols": [
+                "get_all_fix_names",
+                "_EveryNode",
+                "_get_head_types",
+                "_get_headnode_dict",
+                "get_fixers_from_package",
+                "_identity",
+                "_detect_future_features",
+                "advance",
+                "FixerError",
+                "RefactoringTool",
+                "__init__",
+                "get_fixers",
+                "log_error",
+                "log_message",
+                "log_debug",
+                "print_output"
+              ],
+              "imports": [
+                "io",
+                "os",
+                "pkgutil",
+                "sys",
+                "logging",
+                "operator"
+              ]
+            },
+            {
+              "id": 6,
+              "path": "Lib/idlelib/idle_test/test_format.py",
+              "symbols": [
+                "Is_Get_Test",
+                "test_is_all_white",
+                "test_get_indent",
+                "test_get_comment_header",
+                "FindTest",
+                "setUpClass",
+                "runcase",
+                "test_find_comment",
+                "test_find_paragraph",
+                "ReformatFunctionTest",
+                "test_reformat_paragraph",
+                "ReformatCommentTest",
+                "test_reformat_comment",
+                "FormatClassTest",
+                "test_init_close",
+                "TextWrapper"
+              ],
+              "imports": [
+                "idlelib",
+                "unittest",
+                "test.support",
+                "tkinter",
+                "idlelib.editor",
+                "idlelib.idle_test.mock_idle"
+              ]
+            },
+            {
+              "id": 7,
+              "path": "Lib/test/test_email/test__header_value_parser.py",
+              "symbols": [
+                "TestTokens",
+                "test_EWWhiteSpaceTerminal",
+                "TestParserMixin",
+                "_assert_results",
+                "_test_get_x",
+                "_test_parse_x",
+                "TestParser",
+                "test__wsp_splitter_one_word",
+                "test__wsp_splitter_two_words",
+                "test__wsp_splitter_ws_runs",
+                "test_get_fws_only",
+                "test_get_fws_space",
+                "test_get_fws_ws_run",
+                "test_get_encoded_word_missing_start_raises",
+                "test_get_encoded_word_missing_end_raises",
+                "test_get_encoded_word_missing_middle_raises"
+              ],
+              "imports": [
+                "string",
+                "unittest",
+                "email",
+                "test.test_email"
+              ]
+            },
+            {
+              "id": 8,
+              "path": "Lib/test/test_netrc.py",
+              "symbols": [
+                "NetrcTestCase",
+                "make_nrc",
+                "test_toplevel_non_ordered_tokens",
+                "test_toplevel_tokens",
+                "test_macros",
+                "test_optional_tokens",
+                "test_invalid_tokens",
+                "_test_token_x",
+                "test_token_value_quotes",
+                "test_token_value_escape",
+                "test_token_value_whitespace",
+                "test_token_value_non_ascii",
+                "test_token_value_leading_hash",
+                "test_token_value_trailing_hash",
+                "test_token_value_internal_hash",
+                "_test_comment"
+              ],
+              "imports": [
+                "netrc",
+                "os",
+                "unittest",
+                "sys",
+                "textwrap",
+                "test.support"
+              ]
+            },
+            {
+              "id": 9,
+              "path": "Lib/test/test_print.py",
+              "symbols": [
+                "ClassWith__str__",
+                "__init__",
+                "__str__",
+                "TestPrint",
+                "check",
+                "test_print",
+                "x",
+                "test_print_flush",
+                "filelike",
+                "__init__",
+                "write",
+                "flush",
+                "noflush",
+                "write",
+                "flush",
+                "TestPy2MigrationHint"
+              ],
+              "imports": [
+                "unittest",
+                "sys",
+                "io",
+                "test"
+              ]
+            }
+          ],
+          "model_attempted": true,
+          "events": [
+            {
+              "kind": "inspect",
+              "step": 1,
+              "path": "Lib/idlelib/idle_test/test_pyshell.py",
+              "first": 8,
+              "last": 19
+            },
+            {
+              "kind": "inspect",
+              "step": 2,
+              "path": "Lib/test/test_email/test__header_value_parser.py",
+              "first": 6,
+              "last": 17
+            }
+          ],
+          "padded_from_ranker": 2,
+          "model": "qwen3.5:4b",
+          "seconds": 1.1611,
+          "load_seconds": 0.02,
+          "generated_tokens": 57,
+          "rank": null,
+          "view_correct": true
+        }
+      },
+      "in_shortlist": false
+    },
+    {
+      "repository": "cpython",
+      "question": "Which functions encode a mapping as a URL query string?",
+      "expected": "Lib/urllib/parse.py",
+      "expected_view": "symbols",
+      "anchor": "def urlencode",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "Doc/conf.py",
+            "Doc/includes/dbpickle.py",
+            "Doc/includes/diff.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": false
+        },
+        "legacy_lexical": {
+          "paths": [
+            "Lib/test/test_urllib.py",
+            "Lib/pickle.py",
+            "Lib/test/multibytecodec_support.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0.026,
+          "rank": null,
+          "view_correct": false
+        },
+        "weighted_lexical": {
+          "paths": [
+            "Lib/idlelib/idle_test/test_query.py",
+            "Lib/idlelib/query.py",
+            "Lib/test/test_httpservers.py"
+          ],
+          "view": "symbols",
+          "source": "lexical",
+          "shortlist": [
+            "Lib/idlelib/idle_test/test_query.py",
+            "Lib/idlelib/query.py",
+            "Lib/test/test_httpservers.py",
+            "Lib/test/test_robotparser.py",
+            "Lib/test/test_configparser.py",
+            "Lib/test/test_pprint.py",
+            "Lib/test/test_sqlite3/test_dbapi.py",
+            "Lib/test/test_typing.py",
+            "Lib/http/client.py",
+            "Lib/tkinter/simpledialog.py"
+          ],
+          "model_inputs": [],
+          "model_attempted": false,
+          "events": [],
+          "seconds": 0.0015,
+          "rank": null,
+          "view_correct": true
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "Lib/idlelib/query.py",
+            "Lib/idlelib/idle_test/test_query.py",
+            "Lib/test/test_httpservers.py"
+          ],
+          "view": "source",
+          "source": "model",
+          "shortlist": [
+            "Lib/idlelib/idle_test/test_query.py",
+            "Lib/idlelib/query.py",
+            "Lib/test/test_httpservers.py",
+            "Lib/test/test_robotparser.py",
+            "Lib/test/test_configparser.py",
+            "Lib/test/test_pprint.py",
+            "Lib/test/test_sqlite3/test_dbapi.py",
+            "Lib/test/test_typing.py",
+            "Lib/http/client.py",
+            "Lib/tkinter/simpledialog.py"
+          ],
+          "model_inputs": [
+            {
+              "id": 0,
+              "path": "Lib/idlelib/idle_test/test_query.py",
+              "symbols": [
+                "QueryTest",
+                "Dummy_Query",
+                "__init__",
+                "showerror",
+                "destroy",
+                "test_entry_ok_blank",
+                "test_entry_ok_good",
+                "test_ok_blank",
+                "test_ok_good",
+                "test_cancel",
+                "SectionNameTest",
+                "Dummy_SectionName",
+                "__init__",
+                "showerror",
+                "test_blank_section_name",
+                "test_used_section_name"
+              ],
+              "imports": [
+                "idlelib",
+                "unittest",
+                "test.support",
+                "tkinter",
+                "sys",
+                "idlelib.idle_test.mock_tk"
+              ]
+            },
+            {
+              "id": 1,
+              "path": "Lib/idlelib/query.py",
+              "symbols": [
+                "Query",
+                "__init__",
+                "create_widgets",
+                "create_extra",
+                "showerror",
+                "entry_ok",
+                "ok",
+                "cancel",
+                "destroy",
+                "SectionName",
+                "__init__",
+                "entry_ok",
+                "ModuleName",
+                "__init__",
+                "entry_ok",
+                "Goto"
+              ],
+              "imports": [
+                "importlib.util",
+                "importlib.abc",
+                "os",
+                "shlex",
+                "sys",
+                "tkinter"
+              ]
+            },
+            {
+              "id": 2,
+              "path": "Lib/test/test_httpservers.py",
+              "symbols": [
+                "NoLogRequestHandler",
+                "log_message",
+                "read",
+                "TestServerThread",
+                "__init__",
+                "run",
+                "stop",
+                "BaseTestCase",
+                "setUp",
+                "tearDown",
+                "request",
+                "BaseHTTPServerTestCase",
+                "request_handler",
+                "do_TEST",
+                "do_KEEP",
+                "do_KEYERROR"
+              ],
+              "imports": [
+                "collections",
+                "http.server",
+                "http",
+                "os",
+                "socket",
+                "sys"
+              ]
+            },
+            {
+              "id": 3,
+              "path": "Lib/test/test_robotparser.py",
+              "symbols": [
+                "BaseRobotTest",
+                "setUp",
+                "get_agent_and_url",
+                "test_good_urls",
+                "test_bad_urls",
+                "test_site_maps",
+                "UserAgentWildcardTest",
+                "CrawlDelayAndCustomAgentTest",
+                "SitemapTest",
+                "RejectAllRobotsTest",
+                "BaseRequestRateTest",
+                "test_request_rate",
+                "EmptyFileTest",
+                "CrawlDelayAndRequestRateTest",
+                "DifferentAgentTest",
+                "InvalidRequestRateTest"
+              ],
+              "imports": [
+                "io",
+                "os",
+                "threading",
+                "unittest",
+                "urllib.robotparser",
+                "test"
+              ]
+            },
+            {
+              "id": 4,
+              "path": "Lib/test/test_configparser.py",
+              "symbols": [
+                "SortedDict",
+                "items",
+                "keys",
+                "values",
+                "iteritems",
+                "iterkeys",
+                "itervalues",
+                "CfgParserTestCaseClass",
+                "newconfig",
+                "fromstring",
+                "BasicTestCase",
+                "basic_test",
+                "test_basic",
+                "test_basic_from_dict",
+                "test_case_sensitivity",
+                "test_case_sensitivity_mapping_access"
+              ],
+              "imports": [
+                "collections",
+                "configparser",
+                "io",
+                "os",
+                "pathlib",
+                "textwrap"
+              ]
+            },
+            {
+              "id": 5,
+              "path": "Lib/test/test_pprint.py",
+              "symbols": [
+                "list2",
+                "list3",
+                "__repr__",
+                "list_custom_repr",
+                "__repr__",
+                "tuple2",
+                "tuple3",
+                "__repr__",
+                "tuple_custom_repr",
+                "__repr__",
+                "set2",
+                "set3",
+                "__repr__",
+                "set_custom_repr",
+                "__repr__",
+                "frozenset2"
+              ],
+              "imports": [
+                "collections",
+                "contextlib",
+                "dataclasses",
+                "io",
+                "itertools",
+                "pprint"
+              ]
+            },
+            {
+              "id": 6,
+              "path": "Lib/test/test_sqlite3/test_dbapi.py",
+              "symbols": [
+                "memory_database",
+                "cx_limit",
+                "ModuleTests",
+                "test_api_level",
+                "test_deprecated_version",
+                "test_thread_safety",
+                "test_param_style",
+                "test_warning",
+                "test_error",
+                "test_interface_error",
+                "test_database_error",
+                "test_data_error",
+                "test_operational_error",
+                "test_integrity_error",
+                "test_internal_error",
+                "test_programming_error"
+              ],
+              "imports": [
+                "contextlib",
+                "os",
+                "sqlite3",
+                "subprocess",
+                "sys",
+                "threading"
+              ]
+            },
+            {
+              "id": 7,
+              "path": "Lib/test/test_typing.py",
+              "symbols": [
+                "BaseTestCase",
+                "assertIsSubclass",
+                "assertNotIsSubclass",
+                "clear_caches",
+                "all_pickle_protocols",
+                "wrapper",
+                "Employee",
+                "Manager",
+                "Founder",
+                "ManagingFounder",
+                "AnyTests",
+                "test_any_instance_type_error",
+                "test_repr",
+                "Sub",
+                "test_errors",
+                "test_can_subclass"
+              ],
+              "imports": [
+                "contextlib",
+                "collections",
+                "collections.abc",
+                "functools",
+                "gc",
+                "inspect"
+              ]
+            },
+            {
+              "id": 8,
+              "path": "Lib/http/client.py",
+              "symbols": [
+                "_encode",
+                "HTTPMessage",
+                "getallmatchingheaders",
+                "_read_headers",
+                "_parse_header_lines",
+                "parse_headers",
+                "HTTPResponse",
+                "__init__",
+                "_read_status",
+                "begin",
+                "_check_close",
+                "_close_conn",
+                "close",
+                "flush",
+                "readable",
+                "isclosed"
+              ],
+              "imports": [
+                "email.parser",
+                "email.message",
+                "errno",
+                "http",
+                "io",
+                "re"
+              ]
+            },
+            {
+              "id": 9,
+              "path": "Lib/tkinter/simpledialog.py",
+              "symbols": [
+                "SimpleDialog",
+                "__init__",
+                "go",
+                "return_event",
+                "wm_delete_window",
+                "done",
+                "Dialog",
+                "__init__",
+                "destroy",
+                "body",
+                "buttonbox",
+                "ok",
+                "cancel",
+                "validate",
+                "apply",
+                "_place_window"
+              ],
+              "imports": [
+                "tkinter"
+              ]
+            }
+          ],
+          "model_attempted": true,
+          "events": [
+            {
+              "kind": "search",
+              "step": 1,
+              "query": "encode mapping url query string",
+              "paths": [
+                "Lib/idlelib/idle_test/test_query.py",
+                "Lib/idlelib/query.py",
+                "Lib/test/test_httpservers.py",
+                "Lib/test/test_robotparser.py",
+                "Lib/test/test_configparser.py",
+                "Lib/test/test_pprint.py",
+                "Lib/test/test_sqlite3/test_dbapi.py",
+                "Lib/http/client.py",
+                "Lib/tkinter/simpledialog.py",
+                "Lib/http/server.py"
+              ],
+              "model_inputs": [
+                {
+                  "id": 0,
+                  "path": "Lib/idlelib/idle_test/test_query.py",
+                  "symbols": [
+                    "QueryTest",
+                    "Dummy_Query",
+                    "__init__",
+                    "showerror",
+                    "destroy",
+                    "test_entry_ok_blank",
+                    "test_entry_ok_good",
+                    "test_ok_blank",
+                    "test_ok_good",
+                    "test_cancel",
+                    "SectionNameTest",
+                    "Dummy_SectionName",
+                    "__init__",
+                    "showerror",
+                    "test_blank_section_name",
+                    "test_used_section_name"
+                  ],
+                  "imports": [
+                    "idlelib",
+                    "unittest",
+                    "test.support",
+                    "tkinter",
+                    "sys",
+                    "idlelib.idle_test.mock_tk"
+                  ]
+                },
+                {
+                  "id": 1,
+                  "path": "Lib/idlelib/query.py",
+                  "symbols": [
+                    "Query",
+                    "__init__",
+                    "create_widgets",
+                    "create_extra",
+                    "showerror",
+                    "entry_ok",
+                    "ok",
+                    "cancel",
+                    "destroy",
+                    "SectionName",
+                    "__init__",
+                    "entry_ok",
+                    "ModuleName",
+                    "__init__",
+                    "entry_ok",
+                    "Goto"
+                  ],
+                  "imports": [
+                    "importlib.util",
+                    "importlib.abc",
+                    "os",
+                    "shlex",
+                    "sys",
+                    "tkinter"
+                  ]
+                },
+                {
+                  "id": 2,
+                  "path": "Lib/test/test_httpservers.py",
+                  "symbols": [
+                    "NoLogRequestHandler",
+                    "log_message",
+                    "read",
+                    "TestServerThread",
+                    "__init__",
+                    "run",
+                    "stop",
+                    "BaseTestCase",
+                    "setUp",
+                    "tearDown",
+                    "request",
+                    "BaseHTTPServerTestCase",
+                    "request_handler",
+                    "do_TEST",
+                    "do_KEEP",
+                    "do_KEYERROR"
+                  ],
+                  "imports": [
+                    "collections",
+                    "http.server",
+                    "http",
+                    "os",
+                    "socket",
+                    "sys"
+                  ]
+                },
+                {
+                  "id": 3,
+                  "path": "Lib/test/test_robotparser.py",
+                  "symbols": [
+                    "BaseRobotTest",
+                    "setUp",
+                    "get_agent_and_url",
+                    "test_good_urls",
+                    "test_bad_urls",
+                    "test_site_maps",
+                    "UserAgentWildcardTest",
+                    "CrawlDelayAndCustomAgentTest",
+                    "SitemapTest",
+                    "RejectAllRobotsTest",
+                    "BaseRequestRateTest",
+                    "test_request_rate",
+                    "EmptyFileTest",
+                    "CrawlDelayAndRequestRateTest",
+                    "DifferentAgentTest",
+                    "InvalidRequestRateTest"
+                  ],
+                  "imports": [
+                    "io",
+                    "os",
+                    "threading",
+                    "unittest",
+                    "urllib.robotparser",
+                    "test"
+                  ]
+                },
+                {
+                  "id": 4,
+                  "path": "Lib/test/test_configparser.py",
+                  "symbols": [
+                    "SortedDict",
+                    "items",
+                    "keys",
+                    "values",
+                    "iteritems",
+                    "iterkeys",
+                    "itervalues",
+                    "CfgParserTestCaseClass",
+                    "newconfig",
+                    "fromstring",
+                    "BasicTestCase",
+                    "basic_test",
+                    "test_basic",
+                    "test_basic_from_dict",
+                    "test_case_sensitivity",
+                    "test_case_sensitivity_mapping_access"
+                  ],
+                  "imports": [
+                    "collections",
+                    "configparser",
+                    "io",
+                    "os",
+                    "pathlib",
+                    "textwrap"
+                  ]
+                },
+                {
+                  "id": 5,
+                  "path": "Lib/test/test_pprint.py",
+                  "symbols": [
+                    "list2",
+                    "list3",
+                    "__repr__",
+                    "list_custom_repr",
+                    "__repr__",
+                    "tuple2",
+                    "tuple3",
+                    "__repr__",
+                    "tuple_custom_repr",
+                    "__repr__",
+                    "set2",
+                    "set3",
+                    "__repr__",
+                    "set_custom_repr",
+                    "__repr__",
+                    "frozenset2"
+                  ],
+                  "imports": [
+                    "collections",
+                    "contextlib",
+                    "dataclasses",
+                    "io",
+                    "itertools",
+                    "pprint"
+                  ]
+                },
+                {
+                  "id": 6,
+                  "path": "Lib/test/test_sqlite3/test_dbapi.py",
+                  "symbols": [
+                    "memory_database",
+                    "cx_limit",
+                    "ModuleTests",
+                    "test_api_level",
+                    "test_deprecated_version",
+                    "test_thread_safety",
+                    "test_param_style",
+                    "test_warning",
+                    "test_error",
+                    "test_interface_error",
+                    "test_database_error",
+                    "test_data_error",
+                    "test_operational_error",
+                    "test_integrity_error",
+                    "test_internal_error",
+                    "test_programming_error"
+                  ],
+                  "imports": [
+                    "contextlib",
+                    "os",
+                    "sqlite3",
+                    "subprocess",
+                    "sys",
+                    "threading"
+                  ]
+                },
+                {
+                  "id": 7,
+                  "path": "Lib/http/client.py",
+                  "symbols": [
+                    "_encode",
+                    "HTTPMessage",
+                    "getallmatchingheaders",
+                    "_read_headers",
+                    "_parse_header_lines",
+                    "parse_headers",
+                    "HTTPResponse",
+                    "__init__",
+                    "_read_status",
+                    "begin",
+                    "_check_close",
+                    "_close_conn",
+                    "close",
+                    "flush",
+                    "readable",
+                    "isclosed"
+                  ],
+                  "imports": [
+                    "email.parser",
+                    "email.message",
+                    "errno",
+                    "http",
+                    "io",
+                    "re"
+                  ]
+                },
+                {
+                  "id": 8,
+                  "path": "Lib/tkinter/simpledialog.py",
+                  "symbols": [
+                    "SimpleDialog",
+                    "__init__",
+                    "go",
+                    "return_event",
+                    "wm_delete_window",
+                    "done",
+                    "Dialog",
+                    "__init__",
+                    "destroy",
+                    "body",
+                    "buttonbox",
+                    "ok",
+                    "cancel",
+                    "validate",
+                    "apply",
+                    "_place_window"
+                  ],
+                  "imports": [
+                    "tkinter"
+                  ]
+                },
+                {
+                  "id": 9,
+                  "path": "Lib/http/server.py",
+                  "symbols": [
+                    "HTTPServer",
+                    "server_bind",
+                    "ThreadingHTTPServer",
+                    "BaseHTTPRequestHandler",
+                    "parse_request",
+                    "handle_expect_100",
+                    "handle_one_request",
+                    "handle",
+                    "send_error",
+                    "send_response",
+                    "send_response_only",
+                    "send_header",
+                    "end_headers",
+                    "flush_headers",
+                    "log_request",
+                    "log_error"
+                  ],
+                  "imports": [
+                    "copy",
+                    "datetime",
+                    "email.utils",
+                    "html",
+                    "http.client",
+                    "io"
+                  ]
+                }
+              ],
+              "candidate_paths": [
+                "Lib/idlelib/idle_test/test_query.py",
+                "Lib/idlelib/query.py",
+                "Lib/test/test_httpservers.py",
+                "Lib/test/test_robotparser.py",
+                "Lib/test/test_configparser.py",
+                "Lib/test/test_pprint.py",
+                "Lib/test/test_sqlite3/test_dbapi.py",
+                "Lib/http/client.py",
+                "Lib/tkinter/simpledialog.py",
+                "Lib/http/server.py"
+              ]
+            },
+            {
+              "kind": "inspect",
+              "step": 2,
+              "path": "Lib/idlelib/query.py",
+              "first": 31,
+              "last": 42
+            }
+          ],
+          "padded_from_ranker": 2,
+          "model": "qwen3.5:4b",
+          "seconds": 1.2516,
+          "load_seconds": 0.022,
+          "generated_tokens": 76,
+          "rank": null,
+          "view_correct": false
+        }
+      },
+      "in_shortlist": false
+    },
+    {
+      "repository": "cpython",
+      "question": "How does recursive wildcard path matching walk directories?",
+      "expected": "Lib/glob.py",
+      "expected_view": "source",
+      "anchor": "def _iglob",
+      "methods": {
+        "alphabetical": {
+          "paths": [
+            "Doc/conf.py",
+            "Doc/includes/dbpickle.py",
+            "Doc/includes/diff.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0,
+          "rank": null,
+          "view_correct": false
+        },
+        "legacy_lexical": {
+          "paths": [
+            "Lib/pathlib.py",
+            "Lib/test/test_xml_etree.py",
+            "Lib/compileall.py"
+          ],
+          "view": "dependencies",
+          "seconds": 0.0237,
+          "rank": null,
+          "view_correct": false
+        },
+        "weighted_lexical": {
+          "paths": [
+            "Lib/pathlib.py",
+            "Lib/lib2to3/pytree.py",
+            "Lib/test/test_xml_etree.py"
+          ],
+          "view": "source",
+          "source": "lexical",
+          "shortlist": [
+            "Lib/pathlib.py",
+            "Lib/lib2to3/pytree.py",
+            "Lib/test/test_xml_etree.py",
+            "Lib/xml/etree/ElementPath.py",
+            "Lib/os.py",
+            "Lib/pkgutil.py",
+            "Tools/c-analyzer/c_common/fsutil.py",
+            "Lib/compileall.py",
+            "Lib/http/cookiejar.py",
+            "Lib/test/test_zipfile/_path/test_path.py"
+          ],
+          "model_inputs": [],
+          "model_attempted": false,
+          "events": [],
+          "seconds": 0.001,
+          "rank": null,
+          "view_correct": true
+        },
+        "qwen_with_fallback": {
+          "paths": [
+            "Lib/pathlib.py",
+            "Lib/lib2to3/pytree.py",
+            "Lib/test/test_xml_etree.py"
+          ],
+          "view": "source",
+          "source": "model",
+          "shortlist": [
+            "Lib/pathlib.py",
+            "Lib/lib2to3/pytree.py",
+            "Lib/test/test_xml_etree.py",
+            "Lib/xml/etree/ElementPath.py",
+            "Lib/os.py",
+            "Lib/pkgutil.py",
+            "Tools/c-analyzer/c_common/fsutil.py",
+            "Lib/compileall.py",
+            "Lib/http/cookiejar.py",
+            "Lib/test/test_zipfile/_path/test_path.py"
+          ],
+          "model_inputs": [
+            {
+              "id": 0,
+              "path": "Lib/pathlib.py",
+              "symbols": [
+                "_ignore_error",
+                "_is_case_sensitive",
+                "_make_selector",
+                "_compile_pattern",
+                "_compile_pattern_lines",
+                "_Selector",
+                "__init__",
+                "select_from",
+                "_TerminatingSelector",
+                "_select_from",
+                "_ParentSelector",
+                "__init__",
+                "_select_from",
+                "_WildcardSelector",
+                "__init__",
+                "_select_from"
+              ],
+              "imports": [
+                "fnmatch",
+                "functools",
+                "io",
+                "ntpath",
+                "os",
+                "posixpath"
+              ]
+            },
+            {
+              "id": 1,
+              "path": "Lib/lib2to3/pytree.py",
+              "symbols": [
+                "type_repr",
+                "Base",
+                "__new__",
+                "__eq__",
+                "_eq",
+                "clone",
+                "post_order",
+                "pre_order",
+                "replace",
+                "get_lineno",
+                "changed",
+                "remove",
+                "next_sibling",
+                "prev_sibling",
+                "leaves",
+                "depth"
+              ],
+              "imports": [
+                "sys",
+                "io",
+                ".pygram"
+              ]
+            },
+            {
+              "id": 2,
+              "path": "Lib/test/test_xml_etree.py",
+              "symbols": [
+                "checkwarnings",
+                "decorator",
+                "newtest",
+                "convlinesep",
+                "ModuleTest",
+                "test_sanity",
+                "test_all",
+                "serialize",
+                "summarize_list",
+                "ElementTestCase",
+                "setUpClass",
+                "pickleRoundTrip",
+                "assertEqualElements",
+                "ElementTreeTest",
+                "serialize_check",
+                "test_interface"
+              ],
+              "imports": [
+                "copy",
+                "functools",
+                "html",
+                "io",
+                "itertools",
+                "operator"
+              ]
+            },
+            {
+              "id": 3,
+              "path": "Lib/xml/etree/ElementPath.py",
+              "symbols": [
+                "xpath_tokenizer",
+                "get_parent_map",
+                "_is_wildcard_tag",
+                "_prepare_tag",
+                "select",
+                "select",
+                "select",
+                "select",
+                "prepare_child",
+                "select",
+                "select_child",
+                "select",
+                "prepare_star",
+                "select",
+                "prepare_self",
+                "select"
+              ],
+              "imports": [
+                "re"
+              ]
+            },
+            {
+              "id": 4,
+              "path": "Lib/os.py",
+              "symbols": [
+                "_exists",
+                "_get_exports_list",
+                "_add",
+                "makedirs",
+                "removedirs",
+                "renames",
+                "walk",
+                "fwalk",
+                "_fwalk",
+                "execl",
+                "execle",
+                "execlp",
+                "execlpe",
+                "execvp",
+                "execvpe",
+                "_execvpe"
+              ],
+              "imports": [
+                "abc",
+                "sys",
+                "stat",
+                "_collections_abc",
+                "os.path",
+                "posix"
+              ]
+            },
+            {
+              "id": 5,
+              "path": "Lib/pkgutil.py",
+              "symbols": [
+                "read_code",
+                "walk_packages",
+                "seen",
+                "iter_modules",
+                "iter_importer_modules",
+                "_iter_file_finder_modules",
+                "iter_zipimport_modules",
+                "get_importer",
+                "iter_importers",
+                "get_loader",
+                "find_loader",
+                "extend_path",
+                "get_data",
+                "resolve_name"
+              ],
+              "imports": [
+                "collections",
+                "functools",
+                "importlib",
+                "importlib.util",
+                "importlib.machinery",
+                "os"
+              ]
+            },
+            {
+              "id": 6,
+              "path": "Tools/c-analyzer/c_common/fsutil.py",
+              "symbols": [
+                "create_backup",
+                "fix_filename",
+                "_fix_filename",
+                "fix_filenames",
+                "format_filename",
+                "match_path_tail",
+                "_match_tail",
+                "match_glob",
+                "process_filenames",
+                "expand_filenames",
+                "_get_check",
+                "check",
+                "_is_excluded",
+                "_walk_tree",
+                "walk_tree",
+                "glob_tree"
+              ],
+              "imports": [
+                "fnmatch",
+                "glob",
+                "os",
+                "os.path",
+                "shutil",
+                "stat"
+              ]
+            },
+            {
+              "id": 7,
+              "path": "Lib/compileall.py",
+              "symbols": [
+                "_walk_dir",
+                "compile_dir",
+                "compile_file",
+                "compile_path",
+                "main"
+              ],
+              "imports": [
+                "os",
+                "sys",
+                "importlib.util",
+                "py_compile",
+                "struct",
+                "filecmp"
+              ]
+            },
+            {
+              "id": 8,
+              "path": "Lib/http/cookiejar.py",
+              "symbols": [
+                "_debug",
+                "_warn_unhandled_exception",
+                "_timegm",
+                "time2isoz",
+                "time2netscape",
+                "offset_from_tz_string",
+                "_str2time",
+                "http2time",
+                "iso2time",
+                "unmatched",
+                "split_header_words",
+                "join_header_words",
+                "strip_quotes",
+                "parse_ns_headers",
+                "is_HDN",
+                "domain_match"
+              ],
+              "imports": [
+                "os",
+                "copy",
+                "datetime",
+                "re",
+                "time",
+                "urllib.parse"
+              ]
+            },
+            {
+              "id": 9,
+              "path": "Lib/test/test_zipfile/_path/test_path.py",
+              "symbols": [
+                "jaraco",
+                "itertools",
+                "add_dirs",
+                "build_alpharep_fixture",
+                "TestPath",
+                "setUp",
+                "zipfile_ondisk",
+                "test_iterdir_and_types",
+                "test_is_file_missing",
+                "test_iterdir_on_file",
+                "test_subdir_is_dir",
+                "test_open",
+                "test_open_encoding_utf16",
+                "test_open_encoding_errors",
+                "test_encoding_warnings",
+                "test_open_write"
+              ],
+              "imports": [
+                "io",
+                "itertools",
+                "contextlib",
+                "pathlib",
+                "pickle",
+                "sys"
+              ]
+            }
+          ],
+          "model_attempted": true,
+          "events": [
+            {
+              "kind": "inspect",
+              "step": 1,
+              "path": "Lib/pathlib.py",
+              "first": 50,
+              "last": 61
+            },
+            {
+              "kind": "inspect",
+              "step": 2,
+              "path": "Tools/c-analyzer/c_common/fsutil.py",
+              "first": 15,
+              "last": 26
+            }
+          ],
+          "padded_from_ranker": 2,
+          "model": "qwen3.5:4b",
+          "seconds": 1.1489,
+          "load_seconds": 0.02,
+          "generated_tokens": 66,
+          "rank": null,
+          "view_correct": true
+        }
+      },
+      "in_shortlist": false
+    }
+  ],
+  "navigation_summary": {
+    "alphabetical": {
+      "top1": 0,
+      "top3": 0,
+      "mrr3": 0,
+      "median_seconds": 0.0,
+      "view_matches": 0,
+      "fallbacks": 0
+    },
+    "legacy_lexical": {
+      "top1": 2,
+      "top3": 3,
+      "mrr3": 0.25,
+      "median_seconds": 0.0146,
+      "view_matches": 0,
+      "fallbacks": 0
+    },
+    "weighted_lexical": {
+      "top1": 1,
+      "top3": 5,
+      "mrr3": 0.25,
+      "median_seconds": 0.0006,
+      "view_matches": 7,
+      "fallbacks": 0
+    },
+    "qwen_with_fallback": {
+      "top1": 3,
+      "top3": 4,
+      "mrr3": 0.333,
+      "median_seconds": 1.1595,
+      "view_matches": 8,
+      "fallbacks": 0
+    }
+  },
+  "actual_model_decisions": {
+    "requests": 10,
+    "valid": 10,
+    "top1": 3,
+    "in_shortlist": 5
+  },
+  "execution": [
+    {
+      "example": "Running total",
+      "events": 14,
+      "expected": "array",
+      "methods": {
+        "fixed": {
+          "view": "variables",
+          "seconds": 0
+        },
+        "rules": {
+          "view": "array",
+          "source": "rules",
+          "seconds": 0.0
+        },
+        "qwen_with_fallback": {
+          "view": "variables",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.359,
+          "load_seconds": 0.007,
+          "generated_tokens": 12
+        }
+      }
+    },
+    {
+      "example": "Recursive factorial",
+      "events": 20,
+      "expected": "stack",
+      "methods": {
+        "fixed": {
+          "view": "variables",
+          "seconds": 0
+        },
+        "rules": {
+          "view": "stack",
+          "source": "rules",
+          "seconds": 0.0
+        },
+        "qwen_with_fallback": {
+          "view": "stack",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.3443,
+          "load_seconds": 0.007,
+          "generated_tokens": 12
+        }
+      }
+    },
+    {
+      "example": "Bubble sort",
+      "events": 19,
+      "expected": "array",
+      "methods": {
+        "fixed": {
+          "view": "variables",
+          "seconds": 0
+        },
+        "rules": {
+          "view": "array",
+          "source": "rules",
+          "seconds": 0.0
+        },
+        "qwen_with_fallback": {
+          "view": "array",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.2948,
+          "load_seconds": 0.006,
+          "generated_tokens": 12
+        }
+      }
+    },
+    {
+      "example": "Handled exception",
+      "events": 15,
+      "expected": "variables",
+      "methods": {
+        "fixed": {
+          "view": "variables",
+          "seconds": 0
+        },
+        "rules": {
+          "view": "variables",
+          "source": "rules",
+          "seconds": 0.0
+        },
+        "qwen_with_fallback": {
+          "view": "variables",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.2658,
+          "load_seconds": 0.007,
+          "generated_tokens": 12
+        }
+      }
+    },
+    {
+      "example": "Unit conversion",
+      "events": 5,
+      "expected": "variables",
+      "methods": {
+        "fixed": {
+          "view": "variables",
+          "seconds": 0
+        },
+        "rules": {
+          "view": "variables",
+          "source": "rules",
+          "seconds": 0.0
+        },
+        "qwen_with_fallback": {
+          "view": "variables",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.2629,
+          "load_seconds": 0.006,
+          "generated_tokens": 12
+        }
+      }
+    },
+    {
+      "example": "Sum positive values",
+      "events": 29,
+      "expected": "array",
+      "methods": {
+        "fixed": {
+          "view": "variables",
+          "seconds": 0
+        },
+        "rules": {
+          "view": "stack",
+          "source": "rules",
+          "seconds": 0.0
+        },
+        "qwen_with_fallback": {
+          "view": "stack",
+          "source": "model",
+          "model": "qwen3.5:4b",
+          "seconds": 0.2956,
+          "load_seconds": 0.006,
+          "generated_tokens": 12
+        }
+      }
+    }
+  ],
+  "execution_summary": {
+    "fixed": 2,
+    "rules": 5,
+    "qwen_with_fallback": 4
+  }
+}

@@ -1,6 +1,6 @@
 """Grounded, bounded search/inspect/finish loop for local repository navigation."""
-from ollama_client import ModelError, ask
-from repo_index import search, source_window
+from ollama_client import ModelError, ask, os  # os via ollama_client keeps indexed imports unchanged
+from repo_index import search, source_window, tokens
 
 VIEWS = ("dependencies", "symbols", "source")
 MAX_ROUNDS = 3
@@ -14,7 +14,11 @@ def default_view(question):
     q = question.casefold()
     if any(word in q for word in ("depend", "import", "upstream", "downstream", "wrapper", "delegate")):
         return "dependencies"
-    if any(word in q for word in ("implement", "algorithm", "source", "how ")):
+    if os.getenv("CODELENS_VIEW_WORDS") == "1":  # Off by default: "how" as a word, not inside "show".
+        how = "how" in (word.strip("?.,!:;'\"()") for word in q.split())
+        if how or any(word in q for word in ("implement", "algorithm", "source")):
+            return "source"
+    elif any(word in q for word in ("implement", "algorithm", "source", "how ")):
         return "source"
     return "symbols"
 
@@ -30,7 +34,7 @@ def metadata(items):
 def decision_schema(count, final, inspectable):
     ids = {"type": "integer", "enum": list(range(count))}
     actions = ["finish"] if final else ["finish", "search"] + (["inspect"] if inspectable else [])
-    return {
+    schema = {
         "type": "object",
         "properties": {
             "action": {"type": "string", "enum": actions},
@@ -42,6 +46,15 @@ def decision_schema(count, final, inspectable):
         "required": ["action"],
         "additionalProperties": False,
     }
+    if os.getenv("CODELENS_ACTION_SCHEMA") != "1":
+        return schema
+    # Off by default: one branch per action, each requiring exactly that action's fields.
+    fields = {"finish": ("ids", "view"), "search": ("query",), "inspect": ("id",)}
+    branches = [{"type": "object",
+                 "properties": {"action": {"type": "string", "enum": [action]},
+                                **{name: schema["properties"][name] for name in fields[action]}},
+                 "required": ["action", *fields[action]], "additionalProperties": False} for action in actions]
+    return branches[0] if len(branches) == 1 else {"anyOf": branches}
 
 
 def explore(data, question, *, model=None, use_model=True, matches=None):
@@ -101,8 +114,14 @@ def explore(data, question, *, model=None, use_model=True, matches=None):
                         or any(type(i) is not int or not 0 <= i < len(files) for i in ids)
                         or len(set(ids)) != len(ids) or result.get("view") not in VIEWS):
                     raise ModelError("Ollama returned a file or view outside the supplied choices.")
-                return {**fallback, "paths": [candidates[i]["path"] for i in ids],
-                        "view": result["view"], "source": "model", "model": timing.get("model", model),
+                paths = [candidates[i]["path"] for i in ids]
+                padded = 0
+                if os.getenv("CODELENS_PAD_ROUTE") == "1":  # Off by default: fill to 3 from the ranker order.
+                    extra = [item["path"] for item in initial if item["path"] not in paths][:3 - len(paths)]
+                    paths, padded = paths + extra, len(extra)
+                return {**fallback, "paths": paths, "padded_from_ranker": padded,
+                        "view": (default_view(question) if os.getenv("CODELENS_RULE_VIEW") == "1"
+                                 else result["view"]), "source": "model", "model": timing.get("model", model),
                         "seconds": round(seconds, 3), "load_seconds": round(load_seconds, 3),
                         "generated_tokens": generated_tokens if known_tokens else None}
             if final:
@@ -117,7 +136,13 @@ def explore(data, question, *, model=None, use_model=True, matches=None):
                     raise ModelError("Ollama asked to inspect the same file twice.")
                 inspected.add(path)
                 lines = item["lines"]
-                start = max(1, next((s["line"] for s in item["symbols"] if 1 <= s["line"] <= lines), 1) - 2)
+                listed = [s for s in item["symbols"] if 1 <= s["line"] <= lines]
+                anchor = listed[0]["line"] if listed else 1
+                if os.getenv("CODELENS_INSPECT_MATCH") == "1" and listed:  # Off by default.
+                    words = tokens(question)
+                    best = max(listed, key=lambda s: len(tokens(s["name"]) & words))
+                    anchor = best["line"] if tokens(best["name"]) & words else anchor
+                start = max(1, anchor - 2)
                 excerpt, end, _ = source_window(item, start, INSPECT_LINES, INSPECT_CHARS)
                 observations.append({"kind": "inspect", "path": path[:250], "first": start,
                                      "last": end, "excerpt": excerpt})

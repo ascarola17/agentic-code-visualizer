@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from ollama_client import ModelError
-from repo_agent import explore
+from repo_agent import decision_schema, explore
 from repo_index import index, search
 from repo_replay import record_navigation, replay_for_file
 
@@ -35,6 +35,84 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(selected["source_lines"], ["def welcome():", "    return 'SOURCE_ONLY'"])
         self.assertEqual(replay_for_file(record, self.ranked[1])["steps"][2]["title"], "Suggested follow-up #1")
         self.assertEqual(replay_for_file(record, self.ranked[10])["steps"][1]["title"], "Not shortlisted")
+
+    def test_rule_flag_is_off_by_default_and_keeps_the_model_file(self):
+        decision = ({"action": "finish", "ids": [2, 1], "view": "dependencies"}, {})
+        with patch("repo_agent.ask", return_value=decision), patch.dict("os.environ", {}, clear=False) as env:
+            env.pop("CODELENS_RULE_VIEW", None)
+            default = explore(self.data, "welcome", matches=self.ranked)
+        with patch("repo_agent.ask", return_value=decision) as model, \
+                patch.dict("os.environ", {"CODELENS_RULE_VIEW": "1"}):
+            flagged = explore(self.data, "welcome", matches=self.ranked)
+        self.assertEqual(default["view"], "dependencies")
+        self.assertEqual(flagged["view"], explore.__globals__["default_view"]("welcome"))
+        self.assertEqual(flagged["paths"], default["paths"])
+        self.assertEqual(flagged["source"], "model")
+        self.assertEqual(model.call_count, 1)
+
+    def test_pad_flag_fills_the_route_from_ranker_order_only_when_set(self):
+        decision = ({"action": "finish", "ids": [2], "view": "source"}, {})
+        with patch("repo_agent.ask", return_value=decision), patch.dict("os.environ", {}, clear=False) as env:
+            env.pop("CODELENS_PAD_ROUTE", None)
+            default = explore(self.data, "welcome", matches=self.ranked)
+        with patch("repo_agent.ask", return_value=decision), patch.dict("os.environ", {"CODELENS_PAD_ROUTE": "1"}):
+            padded = explore(self.data, "welcome", matches=self.ranked)
+        top = [item["path"] for item in self.ranked]
+        self.assertEqual(default["paths"], [top[2]])
+        self.assertEqual(default["padded_from_ranker"], 0)
+        self.assertEqual(padded["paths"], [top[2], top[0], top[1]])
+        self.assertEqual(padded["padded_from_ranker"], 2)
+
+    def test_match_flag_starts_the_inspect_window_at_the_matching_symbol(self):
+        with tempfile.TemporaryDirectory() as folder:
+            body = "\n".join(["def setup_logging():", "    pass", *["# pad"] * 30,
+                               "def parse_etags(value):", "    return value"]) + "\n"
+            (Path(folder) / "http.py").write_text(body, encoding="utf-8")
+            data = index(Path(folder))
+            ranked = search(data, "http", 10)
+            def model(_, context, schema, **kwargs):
+                if context["step"] == 1:
+                    return {"action": "inspect", "id": 0}, {}
+                return {"action": "finish", "ids": [0], "view": "source"}, {}
+            firsts = {}
+            for flag in (None, "1"):
+                env = {"CODELENS_INSPECT_MATCH": flag} if flag else {}
+                with patch("repo_agent.ask", side_effect=model), patch.dict("os.environ", env, clear=False) as live:
+                    if not flag:
+                        live.pop("CODELENS_INSPECT_MATCH", None)
+                    plan = explore(data, "Where are etags parsed?", matches=ranked)
+                firsts[flag] = plan["events"][0]["first"]
+        self.assertEqual(firsts[None], 1)
+        self.assertEqual(firsts["1"], 31)
+
+    def test_action_schema_flag_requires_each_action_fields(self):
+        with patch.dict("os.environ", {}, clear=False) as env:
+            env.pop("CODELENS_ACTION_SCHEMA", None)
+            plain = decision_schema(10, False, [0, 1])
+        self.assertEqual(plain["required"], ["action"])
+        with patch.dict("os.environ", {"CODELENS_ACTION_SCHEMA": "1"}):
+            loose = decision_schema(10, False, [0, 1])
+            final = decision_schema(10, True, [])
+        branches = {b["properties"]["action"]["enum"][0]: b for b in loose["anyOf"]}
+        self.assertEqual(set(branches), {"finish", "search", "inspect"})
+        self.assertEqual(branches["inspect"]["required"], ["action", "id"])
+        self.assertNotIn("ids", branches["inspect"]["properties"])
+        self.assertEqual(branches["finish"]["required"], ["action", "ids", "view"])
+        self.assertEqual(branches["search"]["required"], ["action", "query"])
+        self.assertTrue(all(b["additionalProperties"] is False for b in branches.values()))
+        self.assertEqual(final["properties"]["action"]["enum"], ["finish"])
+        self.assertEqual(final["required"], ["action", "ids", "view"])
+
+    def test_words_flag_stops_how_matching_inside_other_words(self):
+        rule = explore.__globals__["default_view"]
+        texts = ("show me the parser class", "somehow the cache entry is stale", "How is the cache built?")
+        with patch.dict("os.environ", {}, clear=False) as env:
+            env.pop("CODELENS_VIEW_WORDS", None)
+            before = [rule(text) for text in texts]
+        with patch.dict("os.environ", {"CODELENS_VIEW_WORDS": "1"}):
+            after = [rule(text) for text in texts]
+        self.assertEqual(before, ["source", "source", "source"])
+        self.assertEqual(after, ["symbols", "symbols", "source"])
 
     def test_fallback_and_no_match_do_not_invent_a_model_decision(self):
         with patch("repo_agent.ask", side_effect=ModelError("test failure")):
