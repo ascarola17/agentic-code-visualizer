@@ -121,10 +121,10 @@ def ollama_metadata(model):
     return meta
 
 
-def check(summary, calls_max):
+def check(summary, calls_max, n_cases):
     loop, weighted = summary["qwen_with_fallback"], summary["weighted_lexical"]
     return {
-        "valid_routes": 20 - loop["fallbacks"] >= CRITERIA["valid_routes_min"],
+        "valid_routes": loop["fallbacks"] <= 20 - CRITERIA["valid_routes_min"],
         "top1_margin": loop["top1"] - weighted["top1"] >= CRITERIA["top1_margin_min"],
         "median_seconds": loop["median_seconds"] <= CRITERIA["median_seconds_max"],
         "model_calls": calls_max <= CRITERIA["model_calls_max"],
@@ -139,6 +139,7 @@ def main():
     parser.add_argument("--temperature", type=float, help="Override the app's temperature 0")
     parser.add_argument("--seed", type=int, help="Override the app's seed 42")
     parser.add_argument("--seed-per-trial", action="store_true", help="Use seed + trial index")
+    parser.add_argument("--cases", type=Path, help="Cases file (default benchmarks/cases.json)")
     parser.add_argument("--label", default="trials")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
@@ -147,7 +148,7 @@ def main():
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     out = args.out or ROOT / "benchmarks" / "trials" / f"{stamp}-{args.label}"
     out.mkdir(parents=True, exist_ok=True)
-    manifest = json.loads((ROOT / "benchmarks/cases.json").read_text(encoding="utf-8"))
+    manifest = json.loads((args.cases or ROOT / "benchmarks/cases.json").read_text(encoding="utf-8"))
     cases = {q: (name, expected, view) for name, spec in manifest.items()
              for q, expected, view, _ in spec["cases"]}
 
@@ -156,7 +157,7 @@ def main():
     agent.ask = logged_call(agent.ask, log, "execution")
     evaluate.explore = logged_route(evaluate.explore, log, cases)
 
-    run = {"label": args.label, "started_utc": stamp, "model": model, "trials": args.trials,
+    run = {"label": args.label, "cases_file": str(args.cases or "benchmarks/cases.json"), "env_flags": {k: v for k, v in os.environ.items() if k.startswith("CODELENS_")}, "started_utc": stamp, "model": model, "trials": args.trials,
            "python": platform.python_version(), "platform": platform.platform(),
            "ollama": ollama_metadata(model), "criteria": CRITERIA,
            "overrides": {"temperature": args.temperature, "seed": args.seed,
@@ -170,14 +171,14 @@ def main():
             options["seed"] = (42 if args.seed is None else args.seed) + (trial if args.seed_per_trial else 0)
         ollama_client.Request = payload_override(options)
         log.context = {"trial": trial, "options": options or "app defaults"}
-        report = evaluate.evaluate(args.repos, model=args.model)
+        report = evaluate.evaluate(args.repos, model=args.model, cases_path=args.cases)
         (out / f"trial-{trial}.json").write_text(json.dumps(report, indent=2, default=list) + "\n",
                                                  encoding="utf-8")
         calls_max = max((n for (t, _), n in log.calls.items() if t == trial), default=0)
         summary = report["navigation_summary"]
         run["per_trial"].append({"trial": trial, "options": options, "navigation": summary,
                                  "execution": report["execution_summary"], "max_model_calls": calls_max,
-                                 "criteria_met": check(summary, calls_max)})
+                                 "criteria_met": check(summary, calls_max, len(cases))})
         print(json.dumps(run["per_trial"][-1]))
 
     loops = [t["navigation"]["qwen_with_fallback"] for t in run["per_trial"]]

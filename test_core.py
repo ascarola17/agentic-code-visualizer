@@ -76,6 +76,19 @@ class CoreTests(unittest.TestCase):
         self.assertIn("reason", decision)
 
 
+    def test_rule_exec_flag_skips_the_model_only_when_set(self):
+        events = trace("total = 0\nfor n in [1, 2]:\n    total += n")["events"]
+        with patch("agent.ask", return_value=({"view": "variables"}, {})) as model, \
+                patch.dict("os.environ", {"CODELENS_RULE_EXEC": "1"}):
+            decision = choose_trace(events)
+        model.assert_not_called()
+        self.assertEqual(decision, {"view": choose_trace(events, use_model=False)["view"], "source": "rules"})
+        with patch("agent.ask", return_value=({"view": "variables"}, {})) as model, \
+                patch.dict("os.environ", {}, clear=False) as env:
+            env.pop("CODELENS_RULE_EXEC", None)
+            self.assertEqual(choose_trace(events)["source"], "model")
+        model.assert_called_once()
+
 class OllamaTests(unittest.TestCase):
     def test_native_payload_and_metrics(self):
         raw = {"message": {"content": "{\"view\":\"stack\"}"}, "load_duration": 2_000_000_000}

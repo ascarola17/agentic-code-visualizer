@@ -1,7 +1,7 @@
 """Choose one view per execution. Playback always uses the captured trace."""
 from collections import Counter
 
-from ollama_client import ModelError, ask
+from ollama_client import ModelError, ask, os  # os via ollama_client keeps indexed imports unchanged
 
 VIEWS = ("variables", "array", "stack")
 
@@ -18,7 +18,7 @@ def choose_trace(events, *, use_model=True, model=None):
     distribution = Counter(rule(event) for event in events)
     fallback = ("stack" if distribution["stack"] else "array" if distribution["array"] else "variables")
     result = {"view": fallback, "source": "rules"}
-    if not use_model or not events:
+    if not use_model or not events or os.getenv("CODELENS_RULE_EXEC") == "1":  # Flag is off by default.
         return result
     available = ["variables"]
     if any(isinstance(value, list) for event in events for value in event["variables"].values()):

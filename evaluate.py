@@ -50,8 +50,8 @@ def summarize(rows):
     return summary
 
 
-def evaluate(repos, *, use_model=True, model=None):
-    manifest = json.loads((ROOT / "benchmarks/cases.json").read_text(encoding="utf-8"))
+def evaluate(repos, *, use_model=True, model=None, cases_path=None):
+    manifest = json.loads(Path(cases_path or ROOT / "benchmarks/cases.json").read_text(encoding="utf-8"))
     report = {"python": platform.python_version(), "platform": platform.platform(),
               "model": (model or model_name()) if use_model else None, "repositories": {}, "navigation": []}
     for name, spec in manifest.items():

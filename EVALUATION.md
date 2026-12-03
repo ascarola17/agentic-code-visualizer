@@ -81,3 +81,27 @@ The app always runs at temperature 0. To see how much the 14 of 20 depends on th
 - **Cases split into stable and unstable.** Across the four runs at 0 and 0.7, 11 cases were always right, 2 always wrong, and 7 changed with sampling. Only 12 of 20 cases kept the same first file in every 0.7 trial, and 10 of 20 at 1.0.
 - **Latency did not change meaningfully.** The medians stay near 1 s at every setting.
 - **Temperature 0 is the setting with the most stable results here.** That does not show it is optimal, only that these runs found nothing better.
+
+## Loop diagnosis (December 2, 2026, branch bryan/loop-diagnosis)
+
+Offline numbers come from `python -m benchmarks.diagnose` on the pinned checkouts. No model arm was run for this section; every model cell is pending a `trials.py` run on a machine with Ollama.
+
+| Measure | 20 cases | 10 held-out (`benchmarks/holdout.json`) |
+| --- | --- | --- |
+| Ranker first file | 11 | 1 |
+| Ranker recall@3 | 12 | 5 |
+| Ranker recall@10 (file reaches the chooser) | 18 | 5 |
+| Rule view (`default_view`) matches | 15 | 7 |
+
+Held-out labels were written from the pinned source before any variant was run.
+
+| Arm | First file | Top 3 | Views | Fallbacks | Calls | Median |
+| --- | --- | --- | --- | --- | --- | --- |
+| Loop, app defaults | not run here | | | | | |
+| (a) `CODELENS_RULE_VIEW=1` | same as loop by construction | same | 15/20 and 7/10 by construction | same | same | same |
+| (b) retry on invalid action | not run | | | | | |
+| (c) inspect window on best symbol | not implemented | | | | | |
+| (d) more symbols per file | not implemented | | | | | |
+| (e) instruction wording | not implemented | | | | | |
+
+Arm (a) replaces only the model's view with `default_view(question)` after the route is validated. `default_view` reads only the question and the scorer checks views independently of the file, so its view score equals the rule baseline and its files, calls, fallbacks and latency equal the loop's. A `trials.py` run is still required before it counts as accepted.
